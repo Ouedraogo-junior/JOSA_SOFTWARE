@@ -1,0 +1,24 @@
+.pwa-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  background: var(--accent-soft);
+  color: #7a4a10;
+  font-size: 14px;
+  border-bottom: 1px solid #f3dcc0;
+}
+
+.pwa-banner > span {
+  flex: 1 1 200px;
+}
+
+.pwa-banner .btn {
+  min-height: 38px;
+}
+
+.pwa-offline {
+  background: var(--amber-soft);
+  color: #7a5310;
+}

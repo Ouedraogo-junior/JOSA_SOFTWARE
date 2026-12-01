@@ -1,0 +1,8 @@
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Les dossiers backend/ et frontend/ ont leur propre .gitignore
