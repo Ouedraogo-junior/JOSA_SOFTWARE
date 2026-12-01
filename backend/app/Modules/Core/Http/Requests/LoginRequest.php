@@ -2,19 +2,25 @@
 
 namespace App\Modules\Core\Http\Requests;
 
+use App\Modules\Core\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Connexion avec un identifiant unique : pseudo ou adresse e-mail.
+ * Un identifiant contenant « @ » est traité comme un e-mail, sinon comme un pseudo.
+ */
 class LoginRequest extends FormRequest
 {
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
         ];
@@ -23,8 +29,7 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => "L'adresse e-mail est obligatoire.",
-            'email.email' => "L'adresse e-mail n'est pas valide.",
+            'login.required' => 'Saisissez votre pseudo ou votre adresse e-mail.',
             'password.required' => 'Le mot de passe est obligatoire.',
         ];
     }
@@ -32,27 +37,30 @@ class LoginRequest extends FormRequest
     /** Vérifie les identifiants, avec 5 tentatives par minute au maximum. */
     public function authenticate(): void
     {
-        $key = Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        $login = Str::lower(trim($this->string('login')));
+        $key = Str::transliterate($login.'|'.$this->ip());
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             event(new Lockout($this));
             $seconds = RateLimiter::availableIn($key);
 
             throw ValidationException::withMessages([
-                'email' => "Trop de tentatives. Réessayez dans {$seconds} secondes.",
+                'login' => "Trop de tentatives. Réessayez dans {$seconds} secondes.",
             ]);
         }
 
-        $credentials = $this->only('email', 'password') + ['active' => true];
+        $user = User::findByLogin($login);
 
-        if (! Auth::guard('web')->attempt($credentials, $this->boolean('remember'))) {
+        // Même message d'erreur que le compte existe ou non, pour ne rien révéler.
+        if (! $user || ! $user->active || ! Hash::check($this->string('password'), $user->password)) {
             RateLimiter::hit($key);
 
             throw ValidationException::withMessages([
-                'email' => 'Adresse e-mail ou mot de passe incorrect.',
+                'login' => 'Identifiant ou mot de passe incorrect.',
             ]);
         }
 
+        Auth::guard('web')->login($user, $this->boolean('remember'));
         RateLimiter::clear($key);
     }
 }

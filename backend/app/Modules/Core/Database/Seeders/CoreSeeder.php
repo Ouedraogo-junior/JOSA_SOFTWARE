@@ -44,10 +44,11 @@ class CoreSeeder extends Seeder
             'accent_color' => '#E0A100',
         ]);
 
-        $platform = $this->user('admin@fasodev.bf', 'Junior Omar OUEDRAOGO', isPlatformAdmin: true);
-        $admin = $this->user('admin@josa.bf', 'Abdine M-H DIESSONGO');
-        $agent = $this->user('agent@josa.bf', 'Mariam OUÉDRAOGO');
-        $secretary = $this->user('secretariat@josa.bf', 'Aïcha SAWADOGO');
+        // Connexion par pseudo ou e-mail. Un compte peut ne pas avoir d'e-mail.
+        $platform = $this->user('fasodev', 'Junior Omar OUEDRAOGO', 'admin@fasodev.bf', isPlatformAdmin: true);
+        $admin = $this->user('abdine', 'Abdine M-H DIESSONGO', 'admin@josa.bf');
+        $agent = $this->user('mariam', 'Mariam OUÉDRAOGO');
+        $secretary = $this->user('aicha', 'Aïcha SAWADOGO', 'secretariat@josa.bf');
 
         $josa->users()->syncWithoutDetaching([
             $admin->id => ['role' => Role::Admin->value],
@@ -63,13 +64,14 @@ class CoreSeeder extends Seeder
         ]);
     }
 
-    private function user(string $email, string $name, bool $isPlatformAdmin = false): User
+    private function user(string $username, string $name, ?string $email = null, bool $isPlatformAdmin = false): User
     {
-        return User::updateOrCreate(['email' => $email], [
+        return User::updateOrCreate(['username' => $username], [
             'name' => $name,
+            'email' => $email,
             'password' => 'password',
             'is_platform_admin' => $isPlatformAdmin,
-            'email_verified_at' => now(),
+            'email_verified_at' => $email ? now() : null,
         ]);
     }
 }

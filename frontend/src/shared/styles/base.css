@@ -116,6 +116,11 @@ h3 {
   outline: none;
 }
 
+.field-hint {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
 .field input:focus,
 .field select:focus {
   border-color: var(--brand-3);

@@ -4,19 +4,49 @@ namespace App\Modules\Core\Models;
 
 use App\Modules\Core\Database\Factories\UserFactory;
 use App\Modules\Core\Support\Role;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'phone', 'password', 'is_platform_admin', 'active'];
+    protected $fillable = ['name', 'username', 'email', 'phone', 'password', 'is_platform_admin', 'active'];
 
     protected $hidden = ['password', 'remember_token'];
+
+    /**
+     * Le pseudo est toujours enregistré en minuscules et sans espaces autour,
+     * pour que « Mariam » et « mariam » désignent le même compte.
+     */
+    protected function username(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => $value === null ? null : Str::lower(trim($value)),
+        );
+    }
+
+    /** E-mail en minuscules ; une chaîne vide devient « pas d'e-mail ». */
+    protected function email(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => ($value === null || trim($value) === '') ? null : Str::lower(trim($value)),
+        );
+    }
+
+    /** Trouve un compte à partir d'un pseudo ou d'une adresse e-mail. */
+    public static function findByLogin(string $login): ?self
+    {
+        $login = Str::lower(trim($login));
+        $column = str_contains($login, '@') ? 'email' : 'username';
+
+        return static::where($column, $login)->first();
+    }
 
     protected function casts(): array
     {

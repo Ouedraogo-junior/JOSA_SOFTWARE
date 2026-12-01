@@ -13,7 +13,8 @@ export interface StructureSummary {
 export interface SessionUser {
   id: number
   name: string
-  email: string
+  username: string | null
+  email: string | null
   is_platform_admin: boolean
 }
 

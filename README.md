@@ -24,14 +24,14 @@ npm install
 npm run dev                   # http://localhost:5173
 ```
 
-Comptes de démonstration (mot de passe : `password`) :
+Comptes de démonstration (mot de passe : `password`). On se connecte avec le pseudo ou, s'il existe, l'e-mail ; les majuscules sont ignorées.
 
-| E-mail | Rôle |
-|---|---|
-| admin@josa.bf | Administrateur JOSA AMC, agent dans la structure de démonstration |
-| agent@josa.bf | Agent JOSA AMC |
-| secretariat@josa.bf | Agent JOSA AMC |
-| admin@fasodev.bf | Administrateur de la plateforme |
+| Pseudo | E-mail | Rôle |
+|---|---|---|
+| abdine | admin@josa.bf | Administrateur JOSA AMC, agent dans la structure de démonstration |
+| mariam | — | Agent JOSA AMC (compte sans e-mail) |
+| aicha | secretariat@josa.bf | Agent JOSA AMC |
+| fasodev | admin@fasodev.bf | Administrateur de la plateforme |
 
 ## Tests
 

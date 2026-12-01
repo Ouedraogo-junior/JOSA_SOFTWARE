@@ -6,8 +6,8 @@ import { useSession } from './session'
 import './auth.css'
 
 export function LoginPage() {
-  const { session, login } = useSession()
-  const [email, setEmail] = useState('')
+  const { session, login: signIn } = useSession()
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -20,7 +20,7 @@ export function LoginPage() {
     setError(null)
     setBusy(true)
     try {
-      await login({ email, password, remember })
+      await signIn({ login, password, remember })
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -45,16 +45,22 @@ export function LoginPage() {
           </div>
         )}
         <div className="field">
-          <label htmlFor="email">Adresse e-mail</label>
+          <label htmlFor="login">Identifiant</label>
           <input
-            id="email"
-            type="email"
-            inputMode="email"
+            id="login"
+            type="text"
             autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+            aria-describedby="login-hint"
             required
           />
+          <span id="login-hint" className="field-hint">
+            Votre pseudo ou votre adresse e-mail
+          </span>
         </div>
         <div className="field">
           <label htmlFor="password">Mot de passe</label>
@@ -71,7 +77,7 @@ export function LoginPage() {
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           Rester connecté sur cet appareil
         </label>
-        <button className="btn btn-primary btn-block" disabled={busy || !email || !password}>
+        <button className="btn btn-primary btn-block" disabled={busy || !login.trim() || !password}>
           {busy ? 'Connexion…' : 'Se connecter'}
         </button>
       </form>

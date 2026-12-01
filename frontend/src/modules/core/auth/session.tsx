@@ -9,7 +9,7 @@ interface SessionContextValue {
   loading: boolean
   structure: StructureSummary | null
   selectStructure: (id: number) => void
-  login: (input: { email: string; password: string; remember: boolean }) => Promise<void>
+  login: (input: { login: string; password: string; remember: boolean }) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -56,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [structure])
 
   const loginMutation = useMutation({
-    mutationFn: async (input: { email: string; password: string; remember: boolean }) => {
+    mutationFn: async (input: { login: string; password: string; remember: boolean }) => {
       await fetchCsrfCookie()
       const { data } = await api.post<Session>('/login', input)
       return data

@@ -20,6 +20,7 @@ class SessionResource extends JsonResource
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'username' => $user->username,
                 'email' => $user->email,
                 'is_platform_admin' => $user->is_platform_admin,
             ],
