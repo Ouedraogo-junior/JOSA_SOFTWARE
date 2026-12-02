@@ -54,6 +54,10 @@
   color: var(--ink-3);
 }
 
+.title-full {
+  display: none;
+}
+
 .topbar-user {
   display: flex;
   align-items: center;
@@ -209,6 +213,12 @@
   }
   .topbar {
     padding: 0 16px 0 20px;
+  }
+  .title-short {
+    display: none;
+  }
+  .title-full {
+    display: inline;
   }
   .topbar-user-text {
     display: grid;

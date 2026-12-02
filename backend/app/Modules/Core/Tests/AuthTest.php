@@ -120,6 +120,12 @@ class AuthTest extends TestCase
         $this->getJson('/api/me')->assertUnauthorized();
     }
 
+    public function test_un_lien_api_ouvert_sans_connexion_renvoie_401_et_non_une_erreur(): void
+    {
+        // Lien ouvert dans un nouvel onglet : pas d'en-tête Accept JSON.
+        $this->get('/api/files/1?structure=1')->assertUnauthorized();
+    }
+
     public function test_deconnexion(): void
     {
         $user = User::factory()->create();

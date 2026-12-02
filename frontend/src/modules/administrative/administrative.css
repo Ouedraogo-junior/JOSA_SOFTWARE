@@ -1,0 +1,73 @@
+.piece-grid {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.piece-card {
+  display: grid;
+  gap: 4px;
+  border-left: 4px solid var(--green);
+}
+
+.piece-expire_bientot {
+  border-left-color: var(--amber);
+}
+
+.piece-expiree,
+.piece-manquante {
+  border-left-color: var(--red);
+}
+
+.piece-sans_expiration {
+  border-left-color: var(--line-2);
+}
+
+.piece-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.piece-code {
+  font-weight: 750;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--brand);
+}
+
+.piece-name {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.piece-dates {
+  margin: 0;
+}
+
+.piece-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.piece-actions .btn {
+  min-height: 40px;
+}
+
+@media (min-width: 640px) {
+  .piece-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .piece-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

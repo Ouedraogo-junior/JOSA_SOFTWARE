@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Authentification par cookies de session pour l'interface React (Sanctum SPA).
         $middleware->statefulApi();
 
+        // L'API n'a pas de page de connexion : un accès non connecté reçoit une réponse 401.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api', 'api/*') ? null : '/');
+
         $middleware->alias([
             'structure' => SetCurrentStructure::class,
             'structure.role' => EnsureStructureRole::class,

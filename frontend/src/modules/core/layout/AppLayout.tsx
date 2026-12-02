@@ -74,7 +74,10 @@ export function AppLayout() {
             <span className="topbar-logo-mobile">
               <StructureLogo />
             </span>
-            <span className="topbar-title">{structure?.name}</span>
+            <span className="topbar-title">
+              <span className="title-short">{structure?.acronym ?? structure?.name}</span>
+              <span className="title-full">{structure?.name}</span>
+            </span>
             {canSwitch && <Icon name="swap" className="icon topbar-swap" />}
           </button>
           <div className="topbar-user">
@@ -102,7 +105,7 @@ export function AppLayout() {
         {mobileItems.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.to === '/'} className="bottomnav-link">
             <Icon name={i.icon} />
-            <span>{i.label}</span>
+            <span>{i.mobileLabel ?? i.label}</span>
           </NavLink>
         ))}
         <button className="bottomnav-link" onClick={() => setDrawer(true)}>

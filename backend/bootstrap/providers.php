@@ -1,6 +1,9 @@
 <?php
 
+use App\Modules\Administrative\AdministrativeServiceProvider;
+use App\Modules\Catalog\CatalogServiceProvider;
 use App\Modules\Core\CoreServiceProvider;
+use App\Modules\Settings\SettingsServiceProvider;
 use App\Providers\AppServiceProvider;
 
 return [
@@ -8,4 +11,7 @@ return [
 
     // Modules métier : un fournisseur par module, ajoutés au fil des parties.
     CoreServiceProvider::class,
+    SettingsServiceProvider::class,
+    CatalogServiceProvider::class,
+    AdministrativeServiceProvider::class,
 ];

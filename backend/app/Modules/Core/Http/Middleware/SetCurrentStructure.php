@@ -24,7 +24,9 @@ class SetCurrentStructure
         abort_unless($user, 401);
 
         $structures = $user->structures()->where('structures.active', true)->get();
-        $requested = $request->header('X-Structure-Id');
+        // En-tête envoyé par l'interface ; paramètre ?structure= pour les liens ouverts
+        // directement (téléchargement d'un fichier dans un nouvel onglet).
+        $requested = $request->header('X-Structure-Id') ?? $request->query('structure');
 
         if ($requested !== null && $requested !== '') {
             $structure = $structures->firstWhere('id', (int) $requested);

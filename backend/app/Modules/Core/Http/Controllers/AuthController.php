@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -22,6 +23,22 @@ class AuthController extends Controller
     public function me(Request $request): SessionResource
     {
         return new SessionResource($request->user());
+    }
+
+    /** Changement de son propre mot de passe. */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password:web'],
+            'password' => ['required', 'string', 'confirmed', Password::min(6)],
+        ], [
+            'current_password.current_password' => 'Le mot de passe actuel est incorrect.',
+            'password.confirmed' => 'Les deux nouveaux mots de passe ne sont pas identiques.',
+        ], ['current_password' => 'mot de passe actuel', 'password' => 'nouveau mot de passe']);
+
+        $request->user()->update(['password' => $request->input('password')]);
+
+        return response()->json(['message' => 'Mot de passe modifié.']);
     }
 
     public function logout(Request $request): JsonResponse

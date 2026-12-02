@@ -20,3 +20,36 @@
     font-size: 24px;
   }
 }
+
+.account {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.account .resource-head {
+  margin-bottom: 2px;
+}
+
+.account-card h2 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.account-card dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.account-card dt {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.account-card dd {
+  margin: 0;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}

@@ -13,6 +13,8 @@ export interface NavItem {
   icon: IconName
   /** Affiché dans la barre du bas sur téléphone (4 entrées au maximum). */
   mobile?: boolean
+  /** Libellé court pour la barre du bas. */
+  mobileLabel?: string
   /** Réservé à certains rôles ; absent = tous les rôles. */
   roles?: Role[]
   section?: string
@@ -24,9 +26,12 @@ export interface AppModule {
   nav: NavItem[]
 }
 
-import { coreModule } from '../modules/core'
+import { administrativeModule } from '../modules/administrative'
+import { catalogModule } from '../modules/catalog'
+import { accountModule, coreModule } from '../modules/core'
+import { settingsModule } from '../modules/settings'
 
-/** Les modules s'ajoutent ici au fil des parties. */
-export const modules: AppModule[] = [coreModule]
+/** Les modules s'ajoutent ici au fil des parties ; l'ordre est celui du menu. */
+export const modules: AppModule[] = [coreModule, catalogModule, administrativeModule, settingsModule, accountModule]
 
 export const navItems = modules.flatMap((m) => m.nav)

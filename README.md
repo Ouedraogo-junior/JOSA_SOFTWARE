@@ -16,6 +16,7 @@ composer install
 cp .env.example .env          # puis renseigner DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
 php artisan migrate --seed
+php artisan storage:link      # rend le logo de la structure accessible
 php artisan serve             # http://localhost:8000
 
 # Interface (dans un second terminal)
@@ -32,6 +33,8 @@ Comptes de démonstration (mot de passe : `password`). On se connecte avec le ps
 | mariam | — | Agent JOSA AMC (compte sans e-mail) |
 | aicha | secretariat@josa.bf | Agent JOSA AMC |
 | fasodev | admin@fasodev.bf | Administrateur de la plateforme |
+
+Les données de démonstration (produits, autorités, clients, personnel, pièces administratives) viennent de la maquette. Les durées de validité et coûts des 6 pièces administratives sont provisoires, modifiables dans Paramètres › Listes.
 
 ## Tests
 
