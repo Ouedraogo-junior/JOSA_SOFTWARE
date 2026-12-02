@@ -48,7 +48,7 @@ return new class extends Migration
             $table->foreignId('file_id')->nullable()->constrained('files')->nullOnDelete();
             $table->string('notes', 500)->nullable();
             $table->timestamps();
-            $table->index(['structure_id', 'admin_piece_type_id', 'expires_at']);
+            $table->index(['structure_id', 'admin_piece_type_id', 'expires_at'], 'cap_structure_type_expiry_idx');
         });
     }
 
