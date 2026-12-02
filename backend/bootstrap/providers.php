@@ -4,6 +4,7 @@ use App\Modules\Administrative\AdministrativeServiceProvider;
 use App\Modules\Catalog\CatalogServiceProvider;
 use App\Modules\Core\CoreServiceProvider;
 use App\Modules\Expenses\ExpensesServiceProvider;
+use App\Modules\Markets\MarketsServiceProvider;
 use App\Modules\Settings\SettingsServiceProvider;
 use App\Providers\AppServiceProvider;
 
@@ -16,4 +17,5 @@ return [
     CatalogServiceProvider::class,
     ExpensesServiceProvider::class,
     AdministrativeServiceProvider::class,
+    MarketsServiceProvider::class,
 ];

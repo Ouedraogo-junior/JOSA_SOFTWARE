@@ -241,36 +241,6 @@
   background: none;
 }
 
-/* Onglet Modèles */
-.models-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.models-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
-}
-
-.models-list li .icon {
-  color: var(--ink-3);
-  width: 19px;
-  height: 19px;
-}
-
-.models-list li b {
-  flex: 1;
-  font-weight: 550;
-}
-
-.models-note {
-  margin: 14px 18px 18px;
-}
-
 @media (min-width: 720px) {
   .list-cards {
     grid-template-columns: 1fr 1fr;

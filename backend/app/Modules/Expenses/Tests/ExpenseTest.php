@@ -152,7 +152,7 @@ class ExpenseTest extends TestCase
 
         $this->postJson('/api/expenses', [
             'expense_category_id' => $this->category('transport'), 'label' => 'x', 'amount' => 10,
-            'spent_on' => '2026-12-01', 'subject_type' => 'market', 'subject_id' => 1,
+            'spent_on' => '2026-12-01', 'subject_type' => 'commande_inconnue', 'subject_id' => 1,
         ])->assertUnprocessable()->assertJsonValidationErrors('subject_type');
     }
 

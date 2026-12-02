@@ -8,6 +8,7 @@ export type FieldType =
   | 'money'
   | 'percent'
   | 'date'
+  | 'datetime-local'
   | 'select'
   | 'checkbox'
   | 'file'
@@ -32,6 +33,8 @@ export interface FieldDef {
   options?: Option[]
   /** Choix chargés depuis une liste de l'API (banques, types de pièces…). */
   optionsFrom?: { endpoint: string; label: (row: Record<string, unknown>) => string }
+  /** Petit bouton sous le champ (ex. « + Nouvelle autorité »). */
+  action?: { label: string; onClick: () => void }
   /** Libellé du choix vide d'un select (par défaut « — Choisir — »). */
   emptyLabel?: string
   /** Suggestions proposées pendant la saisie (texte libre accepté). */

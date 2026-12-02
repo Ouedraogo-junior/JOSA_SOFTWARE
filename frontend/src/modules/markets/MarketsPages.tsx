@@ -3,25 +3,6 @@ import { ComingSoon } from '../../shared/ui/ComingSoon'
 import { ResourcePage } from '../../shared/ui/resource/ResourcePage'
 import { clients } from '../catalog/configs'
 
-export function PublicMarketsPage() {
-  const [params] = useSearchParams()
-  const q = params.get('q')
-  return (
-    <div>
-      <div className="resource-head">
-        <div>
-          <h1>Marchés publics</h1>
-          <p className="muted">Du dossier d'appel d'offres jusqu'au paiement, en 11 étapes.</p>
-        </div>
-      </div>
-      <ComingSoon icon="folder" title="Le suivi des marchés publics arrive dans la prochaine partie">
-        {q ? <>La recherche « {q} » portera sur les marchés dès leur ajout. </> : null}
-        Création d'un marché, achat du dossier, caution de soumission et offre financière seront les premières étapes livrées.
-      </ComingSoon>
-    </div>
-  )
-}
-
 const PRIVATE_TABS = [
   { key: 'commandes', label: 'Commandes' },
   { key: 'clients', label: 'Clients' },

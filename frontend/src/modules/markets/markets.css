@@ -1,0 +1,856 @@
+/* Marchés publics : liste, fiche, stepper et étapes (repris de la maquette). */
+
+/* ----- Liste ----- */
+.market-card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.market-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+.market-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.market-title-cell {
+  max-width: 380px;
+}
+
+.strong {
+  font-weight: 550;
+}
+
+.ink2 {
+  color: var(--ink-2);
+}
+
+.countdown-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.countdown-tag.soon {
+  color: var(--accent-2);
+}
+
+.countdown-tag.late {
+  color: var(--red);
+}
+
+/* ----- Saisie d'une autorité / banque sur place ----- */
+.inline-create {
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.inline-create-head b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.inline-create-head .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--accent-2);
+}
+
+.inline-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ----- En-tête de la fiche ----- */
+.crumbs {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+
+.crumbs a {
+  color: var(--ink-3);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--brand-3);
+}
+
+.market-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.market-head h1 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.market-head-meta {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+
+.market-head-meta b {
+  color: var(--ink-2);
+}
+
+.market-head-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ----- Stepper des 11 étapes ----- */
+.stepper-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.stepper {
+  display: flex;
+  overflow-x: auto;
+  padding: 16px 6px 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  scrollbar-width: thin;
+}
+
+.st {
+  flex: 1;
+  min-width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  position: relative;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.st:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 19px);
+  right: calc(-50% + 19px);
+  height: 2px;
+  background: var(--line);
+}
+
+.st.done:not(:last-child)::after {
+  background: var(--green);
+}
+
+.st .n {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  background: #fff;
+  border: 2px solid var(--line-2);
+  color: var(--ink-3);
+  z-index: 1;
+}
+
+.st .n .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.st.done .n {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.st.current .n {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 5px var(--accent-soft);
+}
+
+/* Étape 1 ou 2 passée sans être terminée : à compléter */
+.st.todo .n {
+  border-color: var(--amber);
+  color: var(--amber);
+  border-style: dashed;
+}
+
+.st .t {
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--ink-3);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.st.current .t,
+.st.sel .t {
+  color: var(--ink);
+}
+
+.st.sel .t {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.st .lock {
+  position: absolute;
+  top: -4px;
+  left: calc(50% + 8px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.st .lock .icon {
+  width: 9px;
+  height: 9px;
+}
+
+/* ----- Mise en page d'une étape : contenu + colonne latérale ----- */
+.step-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.step-side {
+  display: grid;
+  gap: 16px;
+}
+
+.card-b {
+  padding: 16px 18px;
+}
+
+.step-card {
+  padding: 0;
+}
+
+.step-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.step-foot .btn {
+  flex: 1 1 auto;
+}
+
+.sep {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 18px 0 14px;
+}
+
+.subhead {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+/* Compte à rebours */
+.count-down {
+  display: flex;
+  gap: 10px;
+}
+
+.count-down > div {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: center;
+  min-width: 76px;
+}
+
+.count-down > div.alt {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.count-down b {
+  font-size: 26px;
+  display: block;
+  line-height: 1.1;
+}
+
+.count-down > div.alt b {
+  font-size: 16px;
+  padding-top: 5px;
+}
+
+.count-down span {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.count-down.late > div:first-child {
+  background: var(--red);
+}
+
+/* Liste clé / valeur */
+.kv {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 9px 14px;
+  font-size: 13.5px;
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--ink-3);
+}
+
+.kv dd {
+  margin: 0;
+  font-weight: 550;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Montant de l'offre */
+.sum {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sum .tot {
+  border-top: 1px solid var(--line-2);
+  padding-top: 9px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.in-words {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+
+/* Documents (générés en partie 5) */
+.doclist {
+  display: grid;
+  gap: 8px;
+}
+
+.docbtn {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.docbtn[disabled] {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.docbtn .ic {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.docbtn .ic .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.docbtn b {
+  font-size: 13px;
+  display: block;
+}
+
+.docbtn span {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+/* Cases à cocher (pièces) */
+.checks {
+  display: grid;
+  gap: 8px;
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.check .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.check .ok {
+  color: var(--green);
+}
+
+/* Écran bloqué (étape réservée, pas encore atteinte, à venir) */
+.lockpane {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.lockpane-ic {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-3);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+
+.lockpane-ic .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.lockpane p {
+  max-width: 460px;
+  margin: 8px auto 18px;
+}
+
+/* ----- Offre financière ----- */
+.lot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.lot-bar .chips {
+  margin: 0;
+  flex: 1 1 100%;
+}
+
+.lot-name {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.lot-name .field {
+  flex: 1;
+}
+
+.items-table-wrap {
+  display: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow-x: auto;
+}
+
+.items-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.items-table th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.items-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.items-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.items-table input {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0 8px;
+  font: inherit;
+  background: transparent;
+}
+
+.items-table input:hover {
+  border-color: var(--line);
+}
+
+.items-table input:focus {
+  border-color: var(--brand-3);
+  background: #fff;
+  outline: none;
+}
+
+.items-table .num,
+.items-table input.num {
+  text-align: right;
+}
+
+.items-table .rowno {
+  color: var(--ink-3);
+  width: 34px;
+  text-align: center;
+}
+
+.item-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.item-card {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.items-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dirty-note {
+  font-size: 12.5px;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* Catalogue dans la fenêtre d'ajout */
+.catalog-pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalog-pick li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.catalog-pick label {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.catalog-pick input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.catalog-pick input[type='number'] {
+  width: 76px;
+  min-height: 38px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 0 8px;
+  font: inherit;
+  text-align: right;
+}
+
+/* ----- Offre technique : spécifications ----- */
+.spec-rows {
+  display: grid;
+  gap: 14px;
+}
+
+.spec-row {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.spec-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.spec-row textarea {
+  width: 100%;
+  min-height: 74px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13.5px;
+  resize: vertical;
+}
+
+.spec-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.files-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.staff-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.staff-line .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+}
+
+/* ----- Onglet Dépenses du marché ----- */
+.progress {
+  height: 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+}
+
+.cat-line {
+  margin-bottom: 10px;
+}
+
+.cat-line > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .market-head {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+  .market-head h1 {
+    font-size: 21px;
+  }
+  .step-foot .btn {
+    flex: 0 0 auto;
+  }
+  .spec-row {
+    grid-template-columns: 170px 1fr 1fr;
+    align-items: start;
+  }
+  .lot-bar .chips {
+    flex: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  .items-table-wrap {
+    display: block;
+  }
+  .item-cards {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .step-grid {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+  .stepper-label {
+    display: none;
+  }
+}
+
+.step-note {
+  margin: 16px 0 6px;
+}
+
+.step-intro {
+  margin: 0 0 12px;
+}
+
+.lot-line {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lot-total {
+  margin-top: 10px;
+}
+
+.expense-lines {
+  list-style: none;
+  margin: 0;
+  padding: 4px 18px 10px;
+}
+
+.expense-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.expense-lines li:last-child {
+  border-bottom: 0;
+}
+
+.big-amount {
+  font-size: 24px;
+  display: block;
+}
+
+.market .models-list li b {
+  flex: 1;
+}
+
+.badge {
+  white-space: nowrap;
+}
+
+.market-title-cell {
+  min-width: 260px;
+}
+
+/* Offre financière : le tableau des articles a besoin de toute la largeur ;
+   les cartes latérales passent dessous tant que l'écran est trop étroit. */
+@media (min-width: 720px) and (max-width: 1439px) {
+  .step-grid-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-grid-table > .step-side {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1440px) {
+  .step-grid-table {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+}

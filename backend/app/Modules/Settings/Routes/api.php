@@ -13,6 +13,7 @@ Route::get('/settings', [SettingsController::class, 'show']);
 Route::put('/settings', [SettingsController::class, 'update'])->middleware('structure.role:admin');
 
 // Listes : lecture par tous (menus déroulants), écriture par l'administrateur (contrôlée dans les contrôleurs).
+Route::post('/banks/quick', [BankController::class, 'quickAdd']);
 Route::apiResource('banks', BankController::class);
 Route::apiResource('units', UnitController::class);
 Route::apiResource('salutations', SalutationController::class);

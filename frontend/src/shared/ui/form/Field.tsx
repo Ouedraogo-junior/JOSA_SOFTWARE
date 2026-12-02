@@ -102,6 +102,11 @@ export function Field({ def, values, error, onChange, currentFile }: FieldProps)
         {def.required && <span className="req" aria-hidden="true"> *</span>}
       </label>
       {input}
+      {def.action && (
+        <button type="button" className="field-action" onClick={def.action.onClick}>
+          <Icon name="plus" /> {def.action.label}
+        </button>
+      )}
       {def.hint && <span id={hintId} className="field-hint">{def.hint}</span>}
       {error && <span className="field-error" role="alert">{error}</span>}
     </div>

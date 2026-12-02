@@ -1,0 +1,171 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../shared/api/client'
+import type { StoredFile } from '../../shared/api/resources'
+
+export type StepKey =
+  | 'achat' | 'caution' | 'financiere' | 'technique' | 'soumission' | 'resultat'
+  | 'contrat' | 'enregistrement' | 'financement' | 'execution' | 'paiement'
+
+export interface StepState {
+  key: StepKey
+  number: number
+  title: string
+  state: 'done' | 'current' | 'todo' | 'upcoming'
+  blocking: boolean
+  admin: boolean
+  locked_for_me: boolean
+  open: boolean
+  available: boolean
+  part: number | null
+}
+
+export interface MarketSummary {
+  id: number
+  title: string
+  notice_reference: string | null
+  authority: { id: number; name: string; acronym: string | null; city: string | null } | null
+  procedure_type: { id: number; name: string } | null
+  status: string
+  status_label: string
+  current_step: StepKey
+  current_step_number: number
+  current_step_title: string
+  deposit_deadline: string | null
+  deposit_days_left: number | null
+  submitted: boolean
+  amounts_mode: 'HTVA' | 'TTC'
+  lots_count: number
+  offer_amount: number
+  budget: number | null
+}
+
+export interface Totals {
+  ht: number
+  vat_rate: number
+  vat: number
+  ttc: number
+  offer: number
+}
+
+export interface MarketItem {
+  id?: number
+  product_id: number | null
+  designation: string
+  origin: string | null
+  unit: string | null
+  quantity: number
+  unit_price: number
+  delivery_time: string | null
+  delivery_place: string | null
+  requested_spec: string | null
+  proposed_spec: string | null
+  total_ht?: number
+}
+
+export interface MarketLot {
+  id: number
+  position: number
+  name: string
+  items: MarketItem[]
+  totals: Totals
+}
+
+export interface MarketBond {
+  id: number
+  bank_id: number | null
+  bank: { id: number; name: string } | null
+  amount: number | null
+  deposit_deadline: string | null
+  validity: string | null
+  salutation_id: number | null
+  status: 'draft' | 'pending' | 'granted' | 'refused'
+  specs_file_id: number | null
+  template_file_id: number | null
+  notice_file_id: number | null
+  file_id: number | null
+  specs_file: StoredFile | null
+  template_file: StoredFile | null
+  notice_file: StoredFile | null
+  file: StoredFile | null
+  expires_on: string | null
+  fees: number | null
+}
+
+export interface MarketDetail extends MarketSummary {
+  contracting_authority_id: number
+  procedure_type_id: number | null
+  notice_date: string | null
+  review: string | null
+  funding_source: string | null
+  file_price: number | null
+  bond_amount: number | null
+  execution_days: number | null
+  additives: string
+  discount: string
+  completed_steps: StepKey[]
+  purchased_on: string | null
+  purchase_amount: number | null
+  purchase_file_id: number | null
+  purchase_file: StoredFile | null
+  technical_pieces: string[]
+  technical_catalog: { key: string; label: string }[]
+  lots: MarketLot[]
+  totals: Totals
+  bond: MarketBond | null
+  files: { id: number; step: string; label: string | null; file: StoredFile }[]
+  steps: StepState[]
+  can_delete: boolean
+}
+
+export const STATUS_TONE: Record<string, string> = {
+  preparation: 'badge-grey',
+  soumis: 'badge-blue',
+  resultat_attendu: 'badge-amber',
+  gagne: 'badge-violet',
+  en_execution: 'badge-accent',
+  paiement: 'badge-amber',
+  perdu: 'badge-red',
+  cloture: 'badge-green',
+}
+
+export const BOND_STATUS: Record<MarketBond['status'], { label: string; tone: string }> = {
+  draft: { label: 'À faire', tone: 'badge-grey' },
+  pending: { label: 'En attente de la banque', tone: 'badge-amber' },
+  granted: { label: 'Caution accordée', tone: 'badge-green' },
+  refused: { label: 'Refusée', tone: 'badge-red' },
+}
+
+export const marketKey = (id: number | string) => ['/markets', 'detail', String(id)]
+
+export function useMarket(id: string | undefined) {
+  return useQuery({
+    queryKey: marketKey(id ?? ''),
+    queryFn: async () => (await api.get<MarketDetail>(`/markets/${id}`)).data,
+    enabled: !!id,
+  })
+}
+
+export function useMarketStatuses() {
+  return useQuery({
+    queryKey: ['/markets', 'statuses'],
+    queryFn: async () => (await api.get<{ key: string; label: string; count: number }[]>('/markets/statuses')).data,
+  })
+}
+
+/**
+ * Toutes les écritures d'une fiche renvoient la fiche complète : on la remplace dans le cache,
+ * et on rafraîchit la liste, les dépenses (dépenses automatiques) et la cloche.
+ */
+export function useMarketWrite(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ method, url, data }: { method: 'post' | 'put' | 'delete'; url: string; data?: unknown }) =>
+      (await api.request<MarketDetail>({ method, url: `/markets/${id}${url}`, data })).data,
+    onSuccess: (market) => {
+      qc.setQueryData(marketKey(id), market)
+      qc.invalidateQueries({ queryKey: ['/markets'], predicate: (q) => q.queryKey[1] !== 'detail' })
+      qc.invalidateQueries({ queryKey: ['/expenses'] })
+      qc.invalidateQueries({ queryKey: ['/alerts'] })
+    },
+  })
+}

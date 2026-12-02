@@ -20,7 +20,7 @@ export function HomePage() {
   const firstName = session?.user.name.split(' ')[0]
 
   const actions: { icon: IconName; label: string; to: string; extra?: string }[] = [
-    { icon: 'folder', label: 'Nouveau marché public', to: '/marches/public' },
+    { icon: 'folder', label: 'Nouveau marché public', to: '/marches/public?nouveau=1' },
     { icon: 'cart', label: 'Nouvelle commande privée', to: '/prives' },
     { icon: 'wallet', label: 'Nouvelle dépense', to: '/depenses?nouvelle=1' },
     { icon: 'doc', label: 'Générer un document', to: '/documents' },

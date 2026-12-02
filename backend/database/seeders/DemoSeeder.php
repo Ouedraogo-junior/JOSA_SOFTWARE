@@ -14,8 +14,14 @@ use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\CurrentStructure;
 use App\Modules\Core\Support\Role;
 use App\Modules\Expenses\Models\Expense;
+use App\Modules\Expenses\Services\ExpenseRecorder;
+use App\Modules\Markets\Models\Market;
+use App\Modules\Markets\Models\MarketBond;
+use App\Modules\Markets\Support\MarketSteps;
 use App\Modules\Settings\Models\AdminPieceType;
+use App\Modules\Settings\Models\Bank;
 use App\Modules\Settings\Models\ExpenseCategory;
+use App\Modules\Settings\Models\ProcedureType;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -105,6 +111,7 @@ class DemoSeeder extends Seeder
         }
 
         $this->expenses();
+        $this->markets();
 
         app(CurrentStructure::class)->clear();
     }
@@ -129,7 +136,6 @@ class DemoSeeder extends Seeder
             ['frais_generaux', 'Loyer du bureau – novembre', 'SCI Wend-Panga', 250000, 3, 'pending', $agent, null],
             ['transport', 'Transport Ouagadougou – Dori (1re livraison)', 'Transports Sahel Express', 350000, 7, 'pending', $agent, null],
             ['marchandises', 'Commande gants fournisseur Malaisie (acompte 50 %)', 'Supermax Healthcare', 980000, 15, 'pending', $admin, null],
-            ['dossier', "Achat du dossier d'appel d'offres CHU Yalgado", 'CHU Yalgado Ouédraogo', 50000, 10, 'approved', $agent, null],
             ['marchandises', 'Achat tôles et bois (fabrication mobilier)', 'Quincaillerie Wend-Kuuni', 3850000, 35, 'paid', $admin, 'virement'],
             ['caution', 'Commission caution de soumission', 'Coris Bank International', 15000, 126, 'paid', $admin, 'debit_compte'],
             ['frais_generaux', 'Abonnement internet – octobre', 'Orange Burkina', 45000, 40, 'rejected', $agent, null],
@@ -147,5 +153,96 @@ class DemoSeeder extends Seeder
                 'paid_by' => $status === 'paid' ? $admin : null,
             ]);
         }
+    }
+
+    /**
+     * Marchés publics de la maquette aux étapes 1 à 4 :
+     * CHU Bogodogo (nouveau), CHU Yalgado (offre financière en cours, 2 lots, TTC), CMA Pissy (soumis).
+     */
+    private function markets(): void
+    {
+        if (Market::exists()) {
+            return;
+        }
+
+        $admin = User::where('username', 'abdine')->value('id');
+        $authority = fn (string $acronym) => ContractingAuthority::where('acronym', $acronym)->value('id');
+        $procedure = fn (string $name) => ProcedureType::where('name', $name)->value('id');
+        $bank = fn (string $name) => Bank::where('name', $name)->value('id');
+        $today = Carbon::today();
+
+        $make = function (array $fiche, array $lots, array $done) use ($admin) {
+            $market = Market::create($fiche + [
+                'created_by' => $admin,
+                'technical_pieces' => array_keys(MarketSteps::TECHNICAL_PIECES),
+                'completed_steps' => [],
+            ]);
+            foreach (array_values($lots) as $i => [$name, $items]) {
+                $lot = $market->lots()->create(['position' => $i + 1, 'name' => $name]);
+                foreach ($items as $j => [$designation, $quantity, $delay]) {
+                    $p = Product::where('designation', $designation)->firstOrFail();
+                    $lot->items()->create([
+                        'position' => $j + 1, 'product_id' => $p->id, 'designation' => $p->designation,
+                        'origin' => $p->origin_country, 'unit' => $p->packaging ?: $p->unit, 'quantity' => $quantity,
+                        'unit_price' => $p->reference_price, 'delivery_time' => $delay, 'proposed_spec' => $p->proposed_spec,
+                    ]);
+                }
+            }
+            foreach ($done as $step) {
+                $market->complete($step);
+            }
+            $market->save();
+
+            return $market;
+        };
+
+        // 1. CHU de Bogodogo : fiche créée, dossier pas encore acheté.
+        $make([
+            'title' => "Acquisition d'instruments et de petit matériel médical au profit du CHU de Bogodogo",
+            'procedure_type_id' => $procedure('Demande de prix'), 'contracting_authority_id' => $authority('CHU-B'),
+            'notice_reference' => 'N°2026-61/MS/SG/CHU-B/DG/PRM', 'notice_date' => $today->copy()->subDays(3),
+            'review' => 'RMP N°4561, page 27', 'funding_source' => 'Budget CHU-B, gestion 2026',
+            'file_price' => 20000, 'budget' => 6000000, 'bond_amount' => 150000, 'execution_days' => 30,
+            'deposit_deadline' => $today->copy()->addDays(12)->setTime(9, 0), 'amounts_mode' => 'HTVA',
+        ], [['Lot unique', []]], []);
+
+        // 2. CHU Yalgado : dossier acheté, caution demandée, offre financière en cours (2 lots, TTC).
+        $yo = $make([
+            'title' => 'Acquisition de consommables médico-chirurgicaux au profit du CHU Yalgado Ouédraogo',
+            'procedure_type_id' => $procedure("Appel d'offres ouvert"), 'contracting_authority_id' => $authority('CHU-YO'),
+            'notice_reference' => 'N°2026-034/MS/SG/CHU-YO/DG/PRM', 'notice_date' => $today->copy()->subDays(12),
+            'review' => 'RMP N°4538, page 41', 'funding_source' => 'Budget CHU-YO, gestion 2026',
+            'file_price' => 50000, 'budget' => 28000000, 'bond_amount' => 600000, 'execution_days' => 60,
+            'deposit_deadline' => $today->copy()->addDays(5)->setTime(9, 0), 'amounts_mode' => 'TTC',
+            'purchased_on' => $today->copy()->subDays(10), 'purchase_amount' => 50000,
+        ], [
+            ['Lot 1 : consommables de soins', [['Seringue 5 ml avec aiguille', 1200, '30 jours'], ['Compresses stériles 10 x 10', 400, '30 jours']]],
+            ['Lot 2 : matériels de protection', [["Gants d'examen non stériles", 2000, '30 jours']]],
+        ], ['achat', 'caution']);
+        MarketBond::create([
+            'market_id' => $yo->id, 'bank_id' => $bank('Bank Of Africa Burkina Faso'), 'amount' => 600000,
+            'deposit_deadline' => $today->copy()->addDays(5), 'validity' => '120 jours', 'status' => 'pending',
+        ]);
+        app(ExpenseRecorder::class)->syncFor($yo, 'dossier', [
+            'label' => 'Achat du dossier CHU-YO', 'amount' => 50000, 'spent_on' => $yo->purchased_on->toDateString(),
+            'beneficiary' => 'Centre Hospitalier Universitaire Yalgado Ouédraogo', 'subject' => $yo,
+        ])?->update(['status' => Expense::APPROVED, 'validated_by' => $admin, 'validated_at' => $today->copy()->subDays(9)]);
+
+        // 3. CMA Pissy : étapes 1 à 4 terminées, offre déposée.
+        $pissy = $make([
+            'title' => "Fourniture de produits d'hygiène et d'entretien au profit du CMA de Pissy",
+            'procedure_type_id' => $procedure('Demande de prix'), 'contracting_authority_id' => $authority('CMA Pissy'),
+            'notice_reference' => 'N°2026-08/MS/RCEN/DRS/CMA-P', 'notice_date' => $today->copy()->subDays(40),
+            'review' => 'RMP N°4502, page 63', 'funding_source' => "Budget de l'État, gestion 2026",
+            'file_price' => 15000, 'budget' => 4200000, 'bond_amount' => 100000, 'execution_days' => 30,
+            'deposit_deadline' => $today->copy()->subDays(14)->setTime(10, 0), 'amounts_mode' => 'HTVA',
+            'purchased_on' => $today->copy()->subDays(35), 'purchase_amount' => 15000,
+        ], [['Lot unique : produits d\'hygiène', [
+            ['Eau de Javel', 300, '15 jours'], ['Savon liquide', 250, '15 jours'], ['Vinaigre blanc', 120, '15 jours'], ['Savon en poudre', 60, '15 jours'],
+        ]]], ['achat', 'caution', 'financiere', 'technique']);
+        MarketBond::create([
+            'market_id' => $pissy->id, 'bank_id' => $bank('Ecobank Burkina'), 'amount' => 100000, 'validity' => '90 jours',
+            'status' => 'granted', 'expires_on' => $today->copy()->addDays(62),
+        ]);
     }
 }
