@@ -275,12 +275,14 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
           ) : null}
         </SideCard>
         <SideCard title="Documents de l'offre financière">
-          <DocButtons docs={[
-            ['Lettre de soumission', 'Modèle pré-rempli, modifiable'],
-            ['Bordereau des prix unitaires', 'Prix en lettres et en chiffres'],
-            ['Bordereau des prix pour les fournitures', 'Quantités et totaux'],
-            ['Bordereau des prix et calendrier', 'Délais au lieu de réalisation'],
+          <DocButtons marketId={m.id} docs={[
+            ['Lettre de soumission', 'Modèle pré-rempli, modifiable', 'soumission', { lot: lot.id }],
+            ['Bordereau des prix unitaires', 'Prix en lettres et en chiffres', 'bpu', { lot: lot.id }],
+            ['Bordereau des prix pour les fournitures', 'Quantités et totaux', 'bpf', { lot: lot.id }],
+            ['Bordereau des prix et calendrier', 'Délais au lieu de réalisation', 'bpc', { lot: lot.id }],
+            ['Offre financière complète', 'Les quatre documents, tous les lots', 'offre_financiere'],
           ]} />
+          {dirty.size > 0 && <p className="dirty-note">Enregistrez les articles pour les voir dans les documents.</p>}
         </SideCard>
       </div>
 
@@ -311,7 +313,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
 
 const EMPTY_ITEM: MarketItem = {
   product_id: null, designation: '', origin: null, unit: null, quantity: 1, unit_price: 0,
-  delivery_time: null, delivery_place: null, requested_spec: null, proposed_spec: null,
+  delivery_time: null, delivery_earliest: null, delivery_latest: null, delivery_place: null, requested_spec: null, proposed_spec: null,
 }
 
 const ITEM_FIELDS: FieldDef[] = [
@@ -320,7 +322,9 @@ const ITEM_FIELDS: FieldDef[] = [
   { name: 'unit', label: 'Conditionnement' },
   { name: 'quantity', label: 'Quantité', type: 'number', required: true },
   { name: 'unit_price', label: 'Prix unitaire HT', type: 'money', required: true },
-  { name: 'delivery_time', label: 'Délai de livraison', placeholder: '30 jours' },
+  { name: 'delivery_time', label: 'Délai de livraison offert', placeholder: '45 jours' },
+  { name: 'delivery_earliest', label: 'Délai au plus tôt (dossier)', placeholder: '30 jours' },
+  { name: 'delivery_latest', label: 'Délai au plus tard (dossier)', placeholder: '45 jours' },
   { name: 'delivery_place', label: 'Lieu de livraison' },
   { name: 'requested_spec', label: 'Spécifications demandées (copiées du dossier)', type: 'textarea', wide: true },
   { name: 'proposed_spec', label: 'Spécifications proposées', type: 'textarea', wide: true },
@@ -382,7 +386,7 @@ function CatalogPicker({ onPick, onClose }: { onPick: (items: MarketItem[]) => v
       const p = all.find((x) => x.id === Number(id))!
       return {
         product_id: p.id, designation: p.designation, origin: p.origin_country, unit: p.packaging || p.unit,
-        quantity, unit_price: p.reference_price ?? 0, delivery_time: '30 jours', delivery_place: null,
+        quantity, unit_price: p.reference_price ?? 0, delivery_time: '30 jours', delivery_earliest: null, delivery_latest: null, delivery_place: null,
         requested_spec: null, proposed_spec: p.proposed_spec,
       }
     }))

@@ -1,11 +1,11 @@
 import { Navigate, NavLink, useParams } from 'react-router-dom'
 import { ResourcePage } from '../../shared/ui/resource/ResourcePage'
 import { AdminPiecesPage } from '../administrative/AdminPiecesPage'
+import { TemplatesTab } from '../documents/TemplatesTab'
 import { litigations, staff } from '../administrative/configs'
 import { AlertsTab } from './AlertsTab'
 import { pieceTypes, users } from './configs'
 import { ListsTab } from './ListsTab'
-import { ModelsTab } from './ModelsTab'
 import { RatesTab } from './RatesTab'
 import { StructureTab } from './StructureTab'
 import './settings.css'
@@ -60,7 +60,7 @@ export function SettingsPage() {
       {tab === 'taux' && <RatesTab />}
       {tab === 'listes' && <ListsTab />}
       {tab === 'alertes' && <AlertsTab />}
-      {tab === 'modeles' && <ModelsTab />}
+      {tab === 'modeles' && <TemplatesTab />}
       {tab === 'personnel' && <ResourcePage key="staff" config={staff} embedded />}
       {tab === 'pieces' && (
         <div className="settings-stack">

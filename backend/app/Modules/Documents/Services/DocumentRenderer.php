@@ -1,0 +1,401 @@
+<?php
+
+namespace App\Modules\Documents\Services;
+
+use App\Modules\Administrative\Models\Litigation;
+use App\Modules\Administrative\Models\StaffMember;
+use App\Modules\Core\Support\CurrentStructure;
+use App\Modules\Documents\Models\DocumentTemplate;
+use App\Modules\Documents\Models\MarketDocument;
+use App\Modules\Documents\Support\DocumentCatalog;
+use App\Modules\Documents\Support\NumberToWords;
+use App\Modules\Markets\Models\Market;
+use App\Modules\Markets\Models\MarketItem;
+use App\Modules\Markets\Models\MarketLot;
+use App\Modules\Markets\Support\MarketSteps;
+use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Produit les documents d'un marché : lettres (modèle + champs) et tableaux (articles, personnel…).
+ * Chaque document est une « section » ; une offre complète en assemble plusieurs.
+ */
+class DocumentRenderer
+{
+    private const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+    private Carbon $date;
+
+    public function __construct(private CurrentStructure $current, private SettingsService $settings) {}
+
+    /**
+     * @return array{title: string, sections: array<int, array>}
+     */
+    public function render(Market $market, string $type, ?int $lotId = null, ?int $staffId = null, ?string $date = null): array
+    {
+        $def = DocumentCatalog::get($type) ?? abort(404, 'Document inconnu.');
+        $this->date = $date ? Carbon::parse($date) : Carbon::today();
+        $market->loadMissing(['authority', 'procedureType', 'lots.items', 'bond.bank', 'bond.salutation']);
+
+        $sections = match ($type) {
+            'offre_financiere' => $this->lots($market, $lotId)->flatMap(fn (MarketLot $l) => array_map(
+                fn ($t) => $this->section($market, $t, $l, null), ['soumission', 'bpu', 'bpf', 'bpc']))->all(),
+            'offre_technique' => $this->technical($market),
+            default => $this->single($market, $type, $def, $lotId, $staffId),
+        };
+
+        return ['title' => $def['title'], 'sections' => array_values($sections)];
+    }
+
+    /** Valeurs des champs {{…}} pour un marché (et un lot ou un employé). */
+    public function values(Market $market, ?MarketLot $lot = null, ?StaffMember $staff = null): array
+    {
+        $s = $this->current->get();
+        $a = $market->authority;
+        $bond = $market->bond;
+        $procedure = $market->procedureType?->name ?? 'Demande de prix';
+        $procMin = mb_strtolower(mb_substr($procedure, 0, 1)).mb_substr($procedure, 1);
+        $avis = preg_match('/^[aeiouyéèh]/iu', $procMin) ? "Avis d’{$procMin}" : "Avis de {$procMin}";
+        $offer = $lot ? $market->amounts($lot->totalHt())['offer'] : $market->amounts($market->totalHt())['offer'];
+        $warranty = (int) $this->settings->get('documents.warranty_months');
+        preg_match('/(19|20)\d{2}/', (string) $s->rccm, $year);
+
+        return [
+            'ville' => $this->settings->get('documents.place') ?: ($s->city ?: 'Ouagadougou'),
+            'date' => $this->date->format('d/m/Y'),
+            'structure_nom' => $s->name,
+            'structure_sigle' => $s->acronym ?: $s->name,
+            'structure_rccm' => $s->rccm,
+            'structure_ifu' => $s->ifu,
+            'structure_annee_rccm' => $year[0] ?? '',
+            'structure_adresse' => trim(implode(', ', array_filter([$s->address, $s->city]))),
+            'structure_telephone' => $s->phone,
+            'structure_email' => $s->email,
+            'structure_compte' => $s->bank_account,
+            'signataire_nom' => $s->signatory_name,
+            'signataire_fonction' => $s->signatory_title ?: 'Directeur Général',
+            'signataire_naissance' => $this->longDate($s->signatory_birth_date),
+            'signataire_lieu_naissance' => $s->signatory_birth_place,
+            'signataire_cnib' => $s->signatory_id_number,
+            'marche_intitule' => $market->title,
+            'marche_reference' => $market->notice_reference,
+            'marche_date_avis' => $market->notice_date?->format('d/m/Y'),
+            'marche_revue' => $market->review,
+            'marche_financement' => $market->funding_source,
+            'delai_execution' => $market->execution_days ? "{$market->execution_days} jours" : null,
+            'procedure' => $procedure,
+            'procedure_min' => $procMin,
+            'avis_libelle' => $avis,
+            'avis_libelle_min' => mb_strtolower(mb_substr($avis, 0, 1)).mb_substr($avis, 1),
+            'autorite_nom' => $a?->name,
+            'autorite_sigle' => $a?->acronym ?: $a?->name,
+            'autorite_ville' => $a?->city,
+            'lot_intitule' => $lot ? $this->lotLabel($market, $lot, false) : $market->title,
+            'montant' => $this->money($offer),
+            'montant_lettres' => NumberToWords::capitalized($offer),
+            'mode' => $market->amounts_mode,
+            'mode_long' => $market->amounts_mode === 'TTC' ? 'TTC' : 'Hors TVA',
+            'additifs' => $market->additives,
+            'rabais' => $market->discount,
+            'garantie_mois' => str_pad((string) $warranty, 2, '0', STR_PAD_LEFT),
+            'garantie_mois_lettres' => NumberToWords::convert($warranty),
+            'banque' => $bond?->bank?->name,
+            'formule_appel' => $bond?->salutation?->name ?: 'Monsieur le Directeur',
+            'caution_montant' => $this->money($bond?->amount ?? $market->bond_amount),
+            'caution_montant_lettres' => NumberToWords::capitalized($bond?->amount ?? $market->bond_amount ?? 0),
+            'caution_delai_depot' => $bond?->deposit_deadline?->format('d/m/Y') ?? $market->deposit_deadline?->format('d/m/Y'),
+            'caution_validite' => $bond?->validity,
+            'employe_nom' => $staff?->full_name,
+            'employe_naissance' => $this->longDate($staff?->birth_date),
+            'employe_lieu_naissance' => $staff?->birth_place,
+            'employe_poste' => $staff?->position,
+            'employe_embauche_annee' => $staff?->hired_at?->format('Y'),
+        ];
+    }
+
+    /** Remplace les champs ; un champ vide reste visible entre crochets pour être complété. */
+    public function fill(string $body, array $values): string
+    {
+        return preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/', function ($m) use ($values) {
+            $value = $values[$m[1]] ?? null;
+
+            return ($value === null || $value === '')
+                ? '<span class="missing">['.e($m[1]).']</span>'
+                : e((string) $value);
+        }, $body);
+    }
+
+    /** Modèle à utiliser : celui de la procédure du marché, sinon celui par défaut du type. */
+    public function template(Market $market, string $type): ?DocumentTemplate
+    {
+        $all = DocumentTemplate::where('type', $type)->orderByDesc('is_default')->orderBy('id')->get();
+
+        return $all->firstWhere('procedure_type_id', $market->procedure_type_id) ?? $all->firstWhere('is_default', true) ?? $all->first();
+    }
+
+    // ---------------------------------------------------------------- sections
+
+    private function single(Market $market, string $type, array $def, ?int $lotId, ?int $staffId): array
+    {
+        return match ($def['scope']) {
+            'lot' => [$this->section($market, $type, $this->lots($market, $lotId)->first(), null)],
+            'staff' => $this->staff($staffId)->map(fn ($p) => $this->section($market, $type, null, $p))->all()
+                ?: [$this->empty($type, 'Aucun membre du personnel actif : ajoutez-le dans Paramètres › Personnel.')],
+            default => [$this->section($market, $type, null, null)],
+        };
+    }
+
+    /** Pièces cochées à l'étape 4, dans l'ordre d'assemblage. */
+    private function technical(Market $market): array
+    {
+        $sections = [];
+        foreach ($market->technical_pieces ?? [] as $piece) {
+            $type = DocumentCatalog::TECHNICAL[$piece] ?? null;
+            if ($type) {
+                array_push($sections, ...$this->single($market, $type, DocumentCatalog::get($type), null, null));
+            }
+        }
+
+        return $sections ?: [$this->empty('offre_technique', "Aucune pièce cochée à l'étape « Offre technique ».")];
+    }
+
+    private function section(Market $market, string $type, ?MarketLot $lot, ?StaffMember $staff): array
+    {
+        $def = DocumentCatalog::get($type);
+        $values = $this->values($market, $lot, $staff);
+        $scope = $lot?->id ?? $staff?->id;
+        $base = [
+            'type' => $type,
+            'title' => $def['title'].($lot && $market->lots->count() > 1 ? ' — '.$this->lotShort($lot) : '').($staff ? ' — '.$staff->full_name : ''),
+            'lot_id' => $lot?->id,
+            'staff_id' => $staff?->id,
+            'kind' => $def['kind'],
+            'sign' => $def['sign'],
+        ];
+
+        if ($def['kind'] === 'letter') {
+            $saved = MarketDocument::where('market_id', $market->id)->where('type', $type)->where('scope_id', $scope)->first();
+            $template = $this->template($market, $type);
+            $body = $saved?->body ?? $template?->body ?? DocumentCatalog::defaultBody($type);
+
+            return $base + [
+                'html' => $this->fill($body, $values),
+                'letter' => [
+                    'body' => $body,
+                    'values' => array_map(fn ($v) => $v === null ? null : (string) $v, $values),
+                    'saved' => (bool) $saved,
+                    'template_id' => $saved?->document_template_id ?? $template?->id,
+                ],
+            ];
+        }
+
+        return $base + ['html' => $this->table($market, $type, $lot, $staff, $values)];
+    }
+
+    private function empty(string $type, string $message): array
+    {
+        return ['type' => $type, 'title' => DocumentCatalog::get($type)['title'], 'kind' => 'table', 'sign' => false,
+            'lot_id' => null, 'staff_id' => null, 'html' => '<p class="missing">'.e($message).'</p>'];
+    }
+
+    // ---------------------------------------------------------------- tableaux
+
+    private function table(Market $m, string $type, ?MarketLot $lot, ?StaffMember $staff, array $v): string
+    {
+        return match ($type) {
+            'bpu' => $this->meta($v).'<h1 class="title">BORDEREAU DES PRIX UNITAIRES</h1>'.$this->lotLine($m, $lot).$this->bpu($lot),
+            'bpf' => $this->meta($v).'<h1 class="title">BORDEREAU DES PRIX POUR LES FOURNITURES</h1>'.$this->lotLine($m, $lot).$this->priced($m, $lot, false),
+            'bpc' => $this->meta($v).'<h1 class="title">BORDEREAU DES PRIX POUR LES FOURNITURES ET CALENDRIER DE RÉALISATION</h1>'.$this->lotLine($m, $lot).$this->priced($m, $lot, true),
+            'garde' => $this->cover($m, $v),
+            'qualification_infos' => $this->qualification($m, $v),
+            'personnel' => $this->meta($v).'<h1 class="title">PERSONNEL</h1>'.$this->personnel(),
+            'fournitures' => $this->meta($v).'<h1 class="title">LISTE DES FOURNITURES ET CALENDRIER DE LIVRAISON</h1>'
+                .$m->lots->map(fn ($l) => $this->lotLine($m, $l).$this->supplies($m, $l))->implode(''),
+            'specifications' => $this->meta($v).'<h1 class="title">RÉSUMÉ DES SPÉCIFICATIONS TECHNIQUES</h1>'
+                .$m->lots->map(fn ($l) => $this->lotLine($m, $l).$this->specs($l))->implode(''),
+            'cv' => $this->cv($staff),
+        };
+    }
+
+    private function meta(array $v): string
+    {
+        return '<p class="right">'.e($v['ville']).', le '.e($v['date']).'<br>'.e($v['avis_libelle']).' : <b>'
+            .e((string) $v['marche_reference']).($v['marche_date_avis'] ? ' du '.e($v['marche_date_avis']) : '').'</b></p>';
+    }
+
+    private function lotLine(Market $m, ?MarketLot $lot): string
+    {
+        return $lot ? '<p class="lot-line">'.$this->lotLabel($m, $lot, true).'</p>' : '';
+    }
+
+    private function bpu(MarketLot $lot): string
+    {
+        $rows = $lot->items->values()->map(fn (MarketItem $i, $k) => '<tr><td class="c">'.($k + 1).'</td><td>'.e($i->designation).'</td><td class="c">'
+            .e((string) $i->origin).'</td><td class="c">'.e(NumberToWords::capitalized($i->unit_price)).'</td><td class="r">'.$this->money($i->unit_price).'</td></tr>')->implode('');
+
+        return '<table class="doc-table"><thead><tr><th rowspan="2" style="width:6%">N°</th><th rowspan="2">Désignation</th><th rowspan="2" style="width:14%">Pays d’origine</th>'
+            .'<th colspan="2">Prix unitaires hors TVA (FCFA)</th></tr><tr><th style="width:26%">En lettres</th><th style="width:14%">En chiffres</th></tr></thead><tbody>'
+            .($rows ?: $this->emptyRow(5)).'</tbody></table>';
+    }
+
+    /** Bordereaux des prix pour les fournitures (et calendrier de réalisation) ; délai fusionné s'il est le même partout. */
+    private function priced(Market $m, MarketLot $lot, bool $calendar): string
+    {
+        $items = $lot->items->values();
+        $delay = fn (MarketItem $i) => trim(($i->delivery_time ?? '').($calendar ? ' au '.($i->delivery_place ?: ($m->authority?->acronym ?: $m->authority?->name)) : ''));
+        $same = $items->isNotEmpty() && $items->map($delay)->unique()->count() === 1;
+        $rows = $items->map(function (MarketItem $i, $k) use ($same, $delay, $items) {
+            $cell = $same ? ($k === 0 ? '<td class="c" rowspan="'.$items->count().'">'.e($delay($i)).'</td>' : '') : '<td class="c">'.e($delay($i)).'</td>';
+
+            return '<tr><td class="c">'.($k + 1).'</td><td>'.e($i->designation).'</td>'.$cell.'<td class="c">'.$this->qty($i->quantity)
+                .'</td><td class="r">'.$this->money($i->unit_price).'</td><td class="r">'.$this->money($i->totalHt()).'</td></tr>';
+        })->implode('');
+
+        $t = $m->amounts($lot->totalHt());
+        $totals = '<tr class="total"><td colspan="5">Montant total HTVA</td><td class="r">'.$this->money($t['ht']).'</td></tr>';
+        if ($m->amounts_mode === 'TTC') {
+            $totals .= '<tr class="total"><td colspan="5">TVA '.rtrim(rtrim(number_format($t['vat_rate'], 2, ',', ''), '0'), ',').' %</td><td class="r">'.$this->money($t['vat']).'</td></tr>'
+                .'<tr class="total"><td colspan="5">Montant total TTC</td><td class="r">'.$this->money($t['ttc']).'</td></tr>';
+        }
+        $head = $calendar ? 'Date de livraison (délais) au lieu de réalisation' : 'Date de livraison (délais)';
+
+        return '<table class="doc-table"><thead><tr><th style="width:7%">N° article</th><th>Désignation</th><th style="width:15%">'.$head
+            .'</th><th style="width:11%">Quantité (nombre d’unités)</th><th style="width:13%">Prix unitaire HTVA</th><th style="width:15%">Prix total par article HTVA</th></tr></thead><tbody>'
+            .($rows ?: $this->emptyRow(6)).$totals.'</tbody></table>'
+            .'<p class="justify"><b>Arrêté le présent bordereau à la somme de '.e(NumberToWords::convert($t['offer'])).' ('.$this->money($t['offer']).') Francs CFA '
+            .($m->amounts_mode === 'TTC' ? 'TTC' : 'Hors TVA').'.</b></p>';
+    }
+
+    private function supplies(Market $m, MarketLot $lot): string
+    {
+        $site = $m->authority?->acronym ?: $m->authority?->name;
+        $rows = $lot->items->values()->map(fn (MarketItem $i, $k) => '<tr><td class="c">'.($k + 1).'</td><td>'.e($i->designation).'</td><td class="c">'.e((string) $i->unit)
+            .'</td><td class="c">'.$this->qty($i->quantity).'</td><td class="c">'.e($i->delivery_place ?: (string) $site).'</td><td class="c">'.e((string) $i->delivery_earliest)
+            .'</td><td class="c">'.e((string) $i->delivery_latest).'</td><td class="c">'.e((string) $i->delivery_time).'</td></tr>')->implode('');
+
+        return '<table class="doc-table small"><thead><tr><th rowspan="2" style="width:5%">N°</th><th rowspan="2">Désignation</th><th rowspan="2" style="width:10%">Unité</th>'
+            .'<th rowspan="2" style="width:9%">Quantité</th><th rowspan="2" style="width:13%">Site (projet) ou destination finale</th><th colspan="3">Date de livraison</th></tr>'
+            .'<tr><th style="width:11%">Au plus tôt</th><th style="width:11%">Au plus tard</th><th style="width:12%">Offerte par le soumissionnaire</th></tr></thead><tbody>'
+            .($rows ?: $this->emptyRow(8)).'</tbody></table>';
+    }
+
+    private function specs(MarketLot $lot): string
+    {
+        $rows = $lot->items->values()->map(fn (MarketItem $i, $k) => '<tr><td class="c">'.($k + 1).'</td><td><b>'.e($i->designation).'</b></td><td>'
+            .nl2br(e((string) $i->requested_spec)).'</td><td>'.nl2br(e((string) $i->proposed_spec)).'</td></tr>')->implode('');
+
+        return '<table class="doc-table small"><thead><tr><th style="width:5%">N°</th><th style="width:20%">Désignation</th><th>Spécifications techniques demandées</th>'
+            .'<th>Spécifications techniques proposées</th></tr></thead><tbody>'.($rows ?: $this->emptyRow(4)).'</tbody></table>';
+    }
+
+    private function cover(Market $m, array $v): string
+    {
+        $proc = mb_strtoupper((string) $v['procedure']);
+        $lots = $m->lots->map(fn ($l) => '<p class="center lot-line">'.$this->lotLabel($m, $l, true).'</p>')->implode('');
+
+        return '<div class="cover"><div class="cover-box"><div>DOSSIER DE '.e($proc).' POUR '.e(mb_strtoupper($m->title)).'</div></div>'
+            .'<p class="center"><b>'.e((string) $v['procedure']).' N° : '.e((string) $v['marche_reference']).'</b></p>'
+            .'<p class="center"><b>Émis le : '.e((string) $v['marche_date_avis']).($m->review ? ' (Revue des marchés publics : '.e($m->review).')' : '').'</b></p>'
+            .'<p class="center"><b>Autorité contractante : '.e((string) $v['autorite_sigle']).'</b></p>'
+            .($m->funding_source ? '<p class="center big">Financement : '.e($m->funding_source).'</p>' : '')
+            .$lots.'<p class="center cover-by"><b>Soumissionnaire : '.e((string) $v['structure_nom']).'</b></p></div>';
+    }
+
+    private function qualification(Market $m, array $v): string
+    {
+        $neant = fn (int $cols) => '<tr>'.str_repeat('<td class="c">NÉANT</td>', $cols).'</tr>';
+        $ongoing = Market::with('authority')->whereIn('status', ['gagne', 'en_execution', 'paiement'])->where('id', '!=', $m->id)->get()
+            ->map(fn (Market $x) => '<tr><td>'.e($x->title).'</td><td>'.e($x->authority->name.($x->authority->city ? ', '.$x->authority->city : ''))
+                .'</td><td>'.e(MarketSteps::STATUSES[$x->status]).'</td><td class="r">'.$this->money($x->amounts($x->totalHt())['offer']).'</td></tr>')->implode('');
+        $disputes = Litigation::where('closed', false)->get()
+            ->map(fn ($l) => '<tr><td>'.e($l->opponent).'</td><td>'.e((string) $l->cause).'</td><td class="r">'.($l->amount ? $this->money($l->amount) : '—').'</td></tr>')->implode('');
+
+        return $this->meta($v).'<h1 class="title">MARCHÉS D’ÉQUIPEMENTS ET SERVICES CONNEXES</h1>'
+            .'<p>Nom du Soumissionnaire : <b>'.e($v['structure_nom']).'</b></p>'
+            .'<p class="justify small">Les renseignements obligatoires donnés par le soumissionnaire dans les pages qui suivent seront utilisés pour la vérification de la qualification et de la capacité du soumissionnaire. Ces renseignements ne seront pas inclus dans le marché.</p>'
+            .'<table class="doc-table"><tbody><tr><th rowspan="3" style="width:32%">1.1 Constitution ou situation juridique du soumissionnaire</th><td>'.e($v['structure_nom']).'</td></tr>'
+            .'<tr><td>Lieu d’enregistrement : BURKINA FASO</td></tr><tr><td>Principal lieu d’activités : '.e(mb_strtoupper((string) ($this->current->get()->city ?: $v['ville']))).'</td></tr>'
+            .'<tr><th>Procuration du signataire de l’offre</th><td>'.e((string) $v['signataire_nom']).'</td></tr></tbody></table>'
+            .'<h3>1.2 Marchés en cours d’exécution</h3><table class="doc-table small"><thead><tr><th>Objet du marché</th><th>Nom du client et adresse complète</th><th>Avancement</th><th>Montant du marché</th></tr></thead><tbody>'
+            .($ongoing ?: $neant(4)).'</tbody></table>'
+            .'<h3>1.3 Marchés résiliés au cours des douze (12) derniers mois</h3><table class="doc-table small"><thead><tr><th>Objet du marché et pays</th><th>Nom du client et adresse complète</th><th>Année de résiliation, motifs</th><th>Montant du marché</th></tr></thead><tbody>'
+            .$neant(4).'</tbody></table><p class="small"><b>N.B.</b> La rétention de l’information est assimilée à une fraude et sanctionnée comme telle.</p>'
+            .'<h3>1.4 Litiges en cours impliquant le soumissionnaire</h3><table class="doc-table small"><thead><tr><th>Autre(s) partie(s)</th><th>Cause du litige</th><th>Montant impliqué</th></tr></thead><tbody>'
+            .($disputes ?: $neant(3)).'</tbody></table>';
+    }
+
+    private function personnel(): string
+    {
+        $rows = $this->staff(null)->values()->map(fn (StaffMember $p, $k) => '<tr><td class="c">'.($k + 1).'</td><td>'.e(mb_strtoupper((string) $p->position)).'</td><td>'
+            .e(mb_strtoupper((string) $p->qualification)).'</td><td class="c">'.($p->years_experience !== null ? e($p->years_experience.' ANS') : '—').'</td><td class="c">—</td></tr>')->implode('');
+
+        return '<table class="doc-table"><thead><tr><th style="width:6%">N°</th><th>Postes</th><th>Qualifications</th><th style="width:16%">Expérience globale dans le domaine (années)</th>'
+            .'<th style="width:16%">Expérience dans des positions similaires</th></tr></thead><tbody>'.($rows ?: $this->emptyRow(5)).'</tbody></table>';
+    }
+
+    private function cv(StaffMember $p): string
+    {
+        $s = $this->current->get();
+        $row = fn (string $k, ?string $v) => '<tr><th style="width:34%">'.e($k).'</th><td>'.nl2br(e((string) $v)).'</td></tr>';
+
+        return '<h1 class="title">CURRICULUM VITAE DU PERSONNEL PROPOSÉ</h1><table class="doc-table">'
+            .$row('Poste proposé', $p->position).$row('Nom de l’employeur', $s->name)
+            .$row('Nom', $p->full_name).$row('Date et lieu de naissance', trim($this->longDate($p->birth_date).($p->birth_place ? ' à '.$p->birth_place : '')))
+            .$row('Qualifications professionnelles', $p->qualification).$row('Expérience (années)', $p->years_experience !== null ? (string) $p->years_experience : null)
+            .$row('Date d’embauche', $p->hired_at?->format('d/m/Y')).$row('Parcours professionnel', $p->career)
+            .'</table>';
+    }
+
+    // ---------------------------------------------------------------- utilitaires
+
+    /** @return Collection<int, MarketLot> */
+    private function lots(Market $m, ?int $lotId): Collection
+    {
+        $lots = $lotId ? $m->lots->where('id', $lotId)->values() : $m->lots;
+        abort_if($lots->isEmpty(), 404, 'Lot introuvable.');
+
+        return $lots;
+    }
+
+    /** Personnel proposé : un membre précis, sinon tout le personnel actif. */
+    private function staff(?int $id): Collection
+    {
+        return StaffMember::query()->where('active', true)->when($id, fn ($q) => $q->where('id', $id))->orderBy('id')->get();
+    }
+
+    /** « Lot unique : Acquisition de… » ou « Lot 1 : consommables… ». */
+    private function lotLabel(Market $m, MarketLot $lot, bool $html): string
+    {
+        [$head, $rest] = str_contains($lot->name, ':')
+            ? array_map('trim', explode(':', $lot->name, 2))
+            : [$lot->name, $m->title];
+
+        return $html ? '<b><i><u>'.e($head).'</u></i></b> : <i>'.e($rest).'</i>' : "{$head} : {$rest}";
+    }
+
+    private function lotShort(MarketLot $lot): string
+    {
+        return trim(explode(':', $lot->name)[0]);
+    }
+
+    private function money(int|float|null $n): string
+    {
+        return $n === null ? '' : number_format((float) $n, 0, ',', "\u{00A0}");
+    }
+
+    private function qty(float $q): string
+    {
+        return fmod($q, 1.0) === 0.0 ? number_format($q, 0, ',', "\u{00A0}") : rtrim(rtrim(number_format($q, 2, ',', "\u{00A0}"), '0'), ',');
+    }
+
+    private function longDate(?Carbon $d): ?string
+    {
+        return $d ? $d->format('d').' '.self::MONTHS[$d->month - 1].' '.$d->format('Y') : null;
+    }
+
+    private function emptyRow(int $cols): string
+    {
+        return '<tr><td colspan="'.$cols.'" class="c missing">Aucun article</td></tr>';
+    }
+}

@@ -56,6 +56,8 @@ export interface MarketItem {
   quantity: number
   unit_price: number
   delivery_time: string | null
+  delivery_earliest: string | null
+  delivery_latest: string | null
   delivery_place: string | null
   requested_spec: string | null
   proposed_spec: string | null

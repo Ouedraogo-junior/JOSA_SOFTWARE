@@ -3,6 +3,7 @@ import { errorMessage } from '../../../shared/api/client'
 import { uploadFile, useList } from '../../../shared/api/resources'
 import { Icon } from '../../../shared/ui/Icon'
 import { useToast } from '../../../shared/ui/Toast'
+import { AnnexesButton } from '../../documents/AnnexesButton'
 import { useMarketWrite, type MarketDetail, type MarketItem } from '../api'
 import { DocButtons, SideCard, StepFoot } from './common'
 import { useStepSave } from './useStepSave'
@@ -69,7 +70,7 @@ export function TechnicalStep({ market: m }: { market: MarketDetail }) {
           </div>
           <div className="card-b">
             <p className="small muted step-intro">
-              Les pièces seront produites à partir du dossier administratif de la structure (personnel, CV, situation juridique)
+              Les pièces sont produites à partir du dossier administratif de la structure (personnel, CV, situation juridique)
               et des articles du marché. Cochez celles exigées par ce dossier.
             </p>
             {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -148,8 +149,10 @@ export function TechnicalStep({ market: m }: { market: MarketDetail }) {
 
       <div className="step-side">
         <SideCard title="Export de l'offre technique">
-          <p className="small muted">Les pièces cochées et les pièces scannées seront assemblées en un seul PDF, dans l'ordre de la liste.</p>
-          <DocButtons docs={[["Offre technique complète", `${pieces.length + scans.length} pièce(s)`]]} />
+          <p className="small muted">Les pièces cochées sont générées dans l'ordre de la liste ; les pièces scannées (pièces administratives à jour et pièces jointes ici) s'assemblent en un PDF.</p>
+          <DocButtons marketId={m.id} docs={[['Offre technique complète', `${m.technical_pieces.length} pièce(s) générée(s)`, 'offre_technique']]} />
+          <AnnexesButton market={m} block />
+          {pieces.join() !== m.technical_pieces.join() && <p className="dirty-note">Enregistrez l'étape pour mettre à jour l'offre générée.</p>}
         </SideCard>
         <SideCard title="Personnel proposé">
           {(staff.data?.data ?? []).length === 0

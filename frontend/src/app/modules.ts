@@ -32,6 +32,7 @@ export interface AppModule {
 
 import { administrativeModule } from '../modules/administrative'
 import { catalogModule } from '../modules/catalog'
+import { documentsModule } from '../modules/documents'
 import { accountModule, coreModule } from '../modules/core'
 import { expensesModule } from '../modules/expenses'
 import { marketsModule } from '../modules/markets'
@@ -44,6 +45,7 @@ import { settingsModule } from '../modules/settings'
 export const modules: AppModule[] = [
   coreModule,
   marketsModule,
+  documentsModule,
   expensesModule,
   catalogModule,
   settingsModule,

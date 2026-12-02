@@ -24,6 +24,7 @@ use App\Modules\Settings\Models\ExpenseCategory;
 use App\Modules\Settings\Models\ProcedureType;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Données de démonstration de JOSA AMC, reprises de la maquette.
@@ -35,6 +36,7 @@ class DemoSeeder extends Seeder
     {
         $josa = Structure::where('rccm', 'BF-OUA-01-2025-M00666')->firstOrFail();
         app(CurrentStructure::class)->set($josa, Role::Admin);
+        $this->letterhead($josa);
 
         $products = [
             ['Chaise visiteur agent', 'Mobilier et matériel de bureau', 'Unité', null, 'Burkina Faso', 50000, 'Chaise sans accoudoir, tube rond 25 x 2 mm, assise et dossier rembourrés.'],
@@ -244,5 +246,17 @@ class DemoSeeder extends Seeder
             'market_id' => $pissy->id, 'bank_id' => $bank('Ecobank Burkina'), 'amount' => 100000, 'validity' => '90 jours',
             'status' => 'granted', 'expires_on' => $today->copy()->addDays(62),
         ]);
+    }
+
+    /** En-tête et pied de page JOSA, découpés dans le papier à en-tête fourni par le client. */
+    private function letterhead(Structure $josa): void
+    {
+        foreach (['header_path' => 'josa-entete.jpg', 'footer_path' => 'josa-pied.jpg'] as $column => $file) {
+            if (! $josa->{$column}) {
+                $path = "structures/{$josa->id}/branding/{$file}";
+                Storage::disk('public')->put($path, file_get_contents(__DIR__.'/assets/'.$file));
+                $josa->update([$column => $path]);
+            }
+        }
     }
 }

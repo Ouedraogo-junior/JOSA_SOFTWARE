@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Modules\Documents\Http\Controllers;
+
+use App\Modules\Administrative\Models\StaffMember;
+use App\Modules\Core\Support\CurrentStructure;
+use App\Modules\Documents\Models\DocumentTemplate;
+use App\Modules\Documents\Models\MarketDocument;
+use App\Modules\Documents\Services\DocumentRenderer;
+use App\Modules\Documents\Support\DocumentCatalog;
+use App\Modules\Documents\Support\HtmlSanitizer;
+use App\Modules\Markets\Models\Market;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
+/** Documents d'un marché : liste, aperçu, lettre modifiée pour ce marché, retour au modèle. */
+class MarketDocumentController extends Controller
+{
+    public function __construct(private CurrentStructure $current, private DocumentRenderer $renderer) {}
+
+    public function index(string $id): JsonResponse
+    {
+        $market = Market::with('lots:id,market_id,name')->findOrFail($id);
+        $saved = MarketDocument::where('market_id', $market->id)->get(['type', 'scope_id']);
+
+        return response()->json([
+            'documents' => collect(DocumentCatalog::DOCUMENTS)->map(fn ($d, $type) => [
+                'type' => $type, 'title' => $d['title'], 'step' => $d['step'], 'kind' => $d['kind'], 'scope' => $d['scope'],
+                'saved' => $saved->where('type', $type)->pluck('scope_id')->values(),
+            ])->values(),
+            'lots' => $market->lots->map(fn ($l) => ['id' => $l->id, 'name' => $l->name])->values(),
+            'staff' => StaffMember::where('active', true)->orderBy('id')->get(['id', 'full_name', 'position']),
+            'technical_pieces' => $market->technical_pieces ?? [],
+        ]);
+    }
+
+    public function show(Request $request, string $id, string $type): JsonResponse
+    {
+        $request->validate(['lot' => ['nullable', 'integer'], 'staff' => ['nullable', 'integer'], 'date' => ['nullable', 'date']]);
+        $market = Market::findOrFail($id);
+        $doc = $this->renderer->render($market, $type, $request->integer('lot') ?: null, $request->integer('staff') ?: null, $request->query('date'));
+        $s = $this->current->get();
+        $values = $this->renderer->values($market);
+
+        return response()->json($doc + [
+            'type' => $type,
+            'market' => ['id' => $market->id, 'title' => $market->title],
+            'templates' => DocumentCatalog::get($type)['kind'] === 'letter'
+                ? DocumentTemplate::where('type', $type)->orderByDesc('is_default')->orderBy('name')->get(['id', 'name', 'procedure_type_id', 'is_default', 'body'])
+                : [],
+            'sign' => [
+                'company' => $s->acronym ?: $s->name,
+                'title' => $s->signatory_title ?: 'Le Directeur Général',
+                'name' => $s->signatory_name,
+                'place' => $values['ville'],
+                'date' => $values['date'],
+            ],
+        ]);
+    }
+
+    /** Enregistre la lettre modifiée pour ce marché (lot ou employé). */
+    public function update(Request $request, string $id, string $type): JsonResponse
+    {
+        $market = Market::findOrFail($id);
+        abort_unless((DocumentCatalog::get($type)['kind'] ?? null) === 'letter', 404, 'Seules les lettres se modifient.');
+        $data = $request->validate([
+            'scope_id' => ['nullable', 'integer'],
+            'body' => ['required', 'string', 'max:200000'],
+            'document_template_id' => ['nullable', Rule::exists('document_templates', 'id')->where('structure_id', $this->current->id())],
+        ], [], ['body' => 'texte de la lettre']);
+
+        MarketDocument::updateOrCreate(
+            ['market_id' => $market->id, 'type' => $type, 'scope_id' => $data['scope_id'] ?? null],
+            ['body' => HtmlSanitizer::clean($data['body']), 'document_template_id' => $data['document_template_id'] ?? null, 'updated_by' => Auth::id()],
+        );
+
+        return response()->json(['message' => 'Lettre enregistrée pour ce marché.']);
+    }
+
+    /** Revient au modèle : la version modifiée pour ce marché est oubliée. */
+    public function destroy(Request $request, string $id, string $type): JsonResponse
+    {
+        $market = Market::findOrFail($id);
+        MarketDocument::where('market_id', $market->id)->where('type', $type)
+            ->where('scope_id', $request->integer('scope_id') ?: null)->delete();
+
+        return response()->json(['message' => 'Lettre remise au modèle.']);
+    }
+}

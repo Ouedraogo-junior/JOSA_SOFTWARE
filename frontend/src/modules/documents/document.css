@@ -1,0 +1,581 @@
+/* Documents sur papier à en-tête : aperçu à l'écran et impression A4 (« Enregistrer au format PDF »). */
+
+/* ----- Barre d'outils ----- */
+.doc-toolbar {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.doc-toolbar-head h1 {
+  font-size: 19px;
+  margin-top: 6px;
+}
+
+.doc-toolbar-head p {
+  margin: 2px 0 0;
+}
+
+.icon.flip {
+  transform: rotate(180deg);
+}
+
+.doc-controls,
+.doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.doc-control {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.doc-control select,
+.doc-control input {
+  min-height: 40px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: #fff;
+  max-width: 280px;
+}
+
+.doc-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.doc-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.doc-saveas {
+  max-width: 560px;
+}
+
+/* ----- Feuilles ----- */
+.papers {
+  display: grid;
+  gap: 20px;
+  justify-content: center;
+}
+
+.paper {
+  width: min(210mm, 100%);
+  min-height: min(297mm, 140vw);
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(16, 34, 64, 0.14);
+  border-radius: 2px;
+  color: #111;
+}
+
+.paper-frame {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.paper-frame > thead td,
+.paper-frame > tfoot td {
+  padding: 0;
+}
+
+.paper-body {
+  padding: 6mm 16mm 8mm;
+  vertical-align: top;
+}
+
+.lh-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lh-text {
+  display: grid;
+  gap: 2px;
+  padding: 8mm 16mm 4mm;
+  border-bottom: 3px solid #0e2a5c;
+  text-align: center;
+}
+
+.lh-text b {
+  font-size: 15pt;
+  color: #0e2a5c;
+}
+
+.lh-text span,
+.lf-text {
+  font-size: 8.5pt;
+  color: #333;
+}
+
+.lf-text {
+  padding: 3mm 16mm 6mm;
+  border-top: 2px solid #0e2a5c;
+  text-align: center;
+}
+
+.print-band {
+  display: none;
+}
+
+/* ----- Contenu (mêmes règles dans l'éditeur) ----- */
+.doc-content {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.45;
+  overflow-x: auto;
+}
+
+.doc-content p {
+  margin: 0 0 9pt;
+}
+
+.doc-content .title {
+  font-size: 13pt;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: underline;
+  margin: 10pt 0 12pt;
+  line-height: 1.3;
+}
+
+.doc-content h3 {
+  font-size: 10.5pt;
+  margin: 12pt 0 6pt;
+}
+
+.doc-content .right {
+  text-align: right;
+}
+
+.doc-content .center {
+  text-align: center;
+}
+
+.doc-content .justify {
+  text-align: justify;
+}
+
+.doc-content .indent {
+  text-indent: 1.2cm;
+}
+
+.doc-content .to {
+  margin: 14pt 0 14pt 55%;
+}
+
+.doc-content .object {
+  margin: 10pt 0 14pt;
+}
+
+.doc-content .small {
+  font-size: 9pt;
+}
+
+.doc-content .big {
+  font-size: 13pt;
+}
+
+.doc-content ol,
+.doc-content ul {
+  margin: 0 0 9pt;
+  padding-left: 1.4cm;
+}
+
+.doc-content ol.alpha {
+  list-style: none;
+  counter-reset: alpha;
+}
+
+.doc-content ol.alpha > li {
+  counter-increment: alpha;
+  position: relative;
+}
+
+.doc-content ol.alpha > li::before {
+  content: counter(alpha, lower-alpha) ')';
+  position: absolute;
+  left: -0.9cm;
+}
+
+.doc-content li {
+  margin-bottom: 6pt;
+}
+
+.doc-content .lot-line {
+  margin: 4pt 0 10pt;
+}
+
+.doc-content .missing {
+  background: #fff3c4;
+  color: #8a5a00;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* Tableaux des bordereaux (comme les modèles du client) */
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6pt 0 10pt;
+  font-size: 9.5pt;
+}
+
+.doc-table.small {
+  font-size: 8.5pt;
+}
+
+.doc-table th,
+.doc-table td {
+  border: 1px solid #222;
+  padding: 4pt 5pt;
+  vertical-align: middle;
+}
+
+.doc-table th {
+  background: #d9d9d9;
+  font-weight: 700;
+  text-align: center;
+}
+
+.doc-table td.c {
+  text-align: center;
+}
+
+.doc-table td.r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.doc-table tr.total td {
+  font-weight: 700;
+  text-align: center;
+}
+
+.doc-table tr.total td.r {
+  text-align: right;
+}
+
+/* Page de garde */
+.cover {
+  padding-top: 18pt;
+}
+
+.cover-box {
+  background: #7f7f7f;
+  padding: 14pt;
+  margin: 10pt 0 24pt;
+}
+
+.cover-box > div {
+  background: #fff;
+  border: 2px solid #333;
+  padding: 18pt 14pt;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 14pt;
+  line-height: 1.35;
+}
+
+.cover p {
+  margin-bottom: 16pt;
+}
+
+.cover-by {
+  margin-top: 30pt;
+}
+
+/* Bloc de signature */
+.sign-block {
+  display: grid;
+  justify-items: center;
+  width: 62mm;
+  margin: 14pt 0 0 auto;
+  text-align: center;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10.5pt;
+  break-inside: avoid;
+}
+
+.sign-images {
+  position: relative;
+  height: 26mm;
+  width: 100%;
+}
+
+.sign-img {
+  position: absolute;
+  left: 4mm;
+  top: 2mm;
+  max-height: 20mm;
+  max-width: 38mm;
+}
+
+.stamp-img {
+  position: absolute;
+  right: 2mm;
+  top: 0;
+  max-height: 26mm;
+  max-width: 30mm;
+  opacity: 0.92;
+}
+
+.sign-name {
+  text-decoration: underline;
+}
+
+/* ----- Éditeur ----- */
+.letter-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 5;
+  background: #fff;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-toolbar button,
+.editor-toolbar select {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editor-area {
+  min-height: 200px;
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+
+.ph {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-radius: 4px;
+  padding: 0 3px;
+  white-space: normal;
+}
+
+.ph.ph-empty {
+  background: #fff3c4;
+  color: #8a5a00;
+}
+
+.editor-help {
+  margin: 4px 0 0;
+}
+
+@media (min-width: 900px) {
+  .doc-toolbar {
+    position: sticky;
+    top: 62px;
+    z-index: 6;
+    background: var(--bg);
+    padding: 8px 0 12px;
+  }
+}
+
+/* ----- Impression : seulement les feuilles, en-tête et pied de page sur chaque page ----- */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .sidebar,
+  .topbar,
+  .bottomnav,
+  .no-print,
+  .pwa-banner,
+  .toasts,
+  .fab {
+    display: none !important;
+  }
+  .shell {
+    display: block !important;
+  }
+  .main,
+  .content {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .papers {
+    display: block;
+  }
+  .paper {
+    width: 210mm;
+    min-height: 0;
+    box-shadow: none;
+    border-radius: 0;
+    break-after: page;
+  }
+  .paper:last-child {
+    break-after: auto;
+  }
+  /* La place des bandeaux est réservée sur chaque page… */
+  .paper-head,
+  .paper-foot {
+    visibility: hidden;
+  }
+  /* …et les bandeaux fixes s'impriment par-dessus, sur chaque page. */
+  .print-band {
+    display: block;
+    position: fixed;
+    left: 0;
+    width: 210mm;
+  }
+  .print-band-head {
+    top: 0;
+  }
+  .print-band-foot {
+    bottom: 0;
+  }
+  .doc-content {
+    overflow: visible;
+  }
+  .doc-content .missing {
+    background: none;
+  }
+  .doc-table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cover-box,
+  .lh-img {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Onglet Documents d'un marché */
+.docs-tab {
+  display: grid;
+  gap: 16px;
+}
+
+.doc-bundles {
+  display: grid;
+  gap: 10px;
+}
+
+.docbtn:is(a) {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.docbtn:is(a):hover {
+  border-color: var(--brand-3);
+}
+
+.models-list a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.models-list a:hover {
+  color: var(--brand-3);
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .docs-tab {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* Centre de documents */
+.docs-home-card {
+  display: grid;
+  gap: 10px;
+}
+
+.docs-home-card a.strong {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.docs-home-card a.strong:hover {
+  color: var(--brand-3);
+}
+
+.docs-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .docs-home-card {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+/* Paramètres › Modèles */
+.templates-note {
+  margin-bottom: 14px;
+}
+
+.template-paper {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.docs-home {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+/* En modification, la barre de mise en forme reste visible en haut de l'écran. */
+.docpage.is-editing .doc-toolbar {
+  position: static;
+}
+
+@media (min-width: 1024px) {
+  .editor-toolbar {
+    top: 62px;
+  }
+}

@@ -51,6 +51,8 @@ class MarketLotController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'items.*.unit_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
             'items.*.delivery_time' => ['nullable', 'string', 'max:150'],
+            'items.*.delivery_earliest' => ['nullable', 'string', 'max:150'],
+            'items.*.delivery_latest' => ['nullable', 'string', 'max:150'],
             'items.*.delivery_place' => ['nullable', 'string', 'max:255'],
             'items.*.requested_spec' => ['nullable', 'string', 'max:5000'],
             'items.*.proposed_spec' => ['nullable', 'string', 'max:5000'],

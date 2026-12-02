@@ -55,24 +55,58 @@ class StructureController extends Controller
         return response()->json($this->transform($structure->fresh()));
     }
 
-    /** Images de la structure : logo, signature ou cachet (PNG ou JPG). */
-    public function uploadImage(Request $request, string $kind): JsonResponse
+    /** Images publiques (affichées dans l'interface) ; signature et cachet restent sur le disque privé. */
+    private const PUBLIC_IMAGES = ['logo', 'header', 'footer'];
+
+    private function column(string $kind): string
     {
-        $column = match ($kind) {
+        return match ($kind) {
             'logo' => 'logo_path',
+            'header' => 'header_path',     // bandeau d'en-tête des documents
+            'footer' => 'footer_path',     // bandeau de pied de page des documents
             'signature' => 'signature_path',
             'stamp' => 'stamp_path',
             default => abort(404),
         };
+    }
+
+    /** Affiche une image de la structure aux membres (signature et cachet compris, pour les documents). */
+    public function image(string $kind)
+    {
+        $structure = $this->current->get();
+        $path = $structure->{$this->column($kind)};
+        $disk = in_array($kind, self::PUBLIC_IMAGES, true) ? 'public' : 'local';
+        abort_unless($path && Storage::disk($disk)->exists($path), 404);
+
+        return Storage::disk($disk)->response($path, null, ['Cache-Control' => 'private, max-age=300']);
+    }
+
+    /** Retire une image de la structure. */
+    public function deleteImage(string $kind): JsonResponse
+    {
+        $structure = $this->current->get();
+        $column = $this->column($kind);
+        if ($structure->{$column}) {
+            Storage::disk(in_array($kind, self::PUBLIC_IMAGES, true) ? 'public' : 'local')->delete($structure->{$column});
+            $structure->update([$column => null]);
+        }
+
+        return response()->json($this->transform($structure->fresh()));
+    }
+
+    /** Images de la structure : logo, en-tête, pied de page, signature ou cachet (PNG ou JPG). */
+    public function uploadImage(Request $request, string $kind): JsonResponse
+    {
+        $column = $this->column($kind);
 
         $request->validate(
-            ['image' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096']],
-            ['image.required' => 'Choisissez une image.', 'image.image' => 'Le fichier doit être une image (PNG ou JPG).', 'image.max' => "L'image ne doit pas dépasser 4 Mo."],
+            ['image' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:6144']],
+            ['image.required' => 'Choisissez une image.', 'image.image' => 'Le fichier doit être une image (PNG ou JPG).', 'image.max' => "L'image ne doit pas dépasser 6 Mo."],
         );
 
         $structure = $this->current->get();
-        // Le logo s'affiche dans l'interface (disque public) ; signature et cachet restent privés.
-        $disk = $kind === 'logo' ? 'public' : 'local';
+        // Logo, en-tête et pied de page s'affichent dans l'interface (disque public) ; signature et cachet restent privés.
+        $disk = in_array($kind, self::PUBLIC_IMAGES, true) ? 'public' : 'local';
 
         if ($structure->{$column}) {
             Storage::disk($disk)->delete($structure->{$column});
@@ -96,6 +130,11 @@ class StructureController extends Controller
             'logo_url' => $s->logoUrl(),
             'has_signature' => (bool) $s->signature_path,
             'has_stamp' => (bool) $s->stamp_path,
+            'header_url' => $s->header_path ? Storage::disk('public')->url($s->header_path) : null,
+            'footer_url' => $s->footer_path ? Storage::disk('public')->url($s->footer_path) : null,
+            // Signature et cachet : servis aux membres connectés seulement.
+            'signature_url' => $s->signature_path ? '/api/structure/images/signature?structure='.$s->id.'&v='.substr(md5($s->signature_path), 0, 8) : null,
+            'stamp_url' => $s->stamp_path ? '/api/structure/images/stamp?structure='.$s->id.'&v='.substr(md5($s->stamp_path), 0, 8) : null,
             'role' => $this->current->role()->value,
         ];
     }

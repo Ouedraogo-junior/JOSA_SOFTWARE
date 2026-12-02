@@ -97,7 +97,8 @@ export function BondStep({ market: m }: { market: MarketDetail }) {
       <div className="step-side">
         <SideCard title="Lettre de demande de caution">
           <p className="small muted">La lettre reprendra l'en-tête de la structure, la banque, le montant, les délais et l'intitulé du marché.</p>
-          <DocButtons docs={[['Demande de caution', 'Aperçu, modification, impression']]} />
+          <DocButtons marketId={m.id} docs={[['Demande de caution', 'Aperçu, modification, impression', 'caution']]} />
+          <p className="muted tiny">Enregistrez d'abord la banque et le montant : la lettre les reprend.</p>
         </SideCard>
         {b?.expires_on && (
           <SideCard title="Validité de la caution">

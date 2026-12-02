@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Icon, type IconName } from '../../../shared/ui/Icon'
+import { docUrl } from '../../documents/api'
 
 /** Carte latérale de la maquette (titre + contenu). */
 export function SideCard({ title, children }: { title: string; children: ReactNode }) {
@@ -57,17 +59,16 @@ export function StepBadge({ done, label, tone }: { done: boolean; label?: string
     : <span className="badge badge-dot badge-grey">À faire</span>
 }
 
-/** Documents générés en partie 5 : affichés comme dans la maquette, sans action pour l'instant. */
-export function DocButtons({ docs }: { docs: [string, string][] }) {
+/** Documents de l'étape (maquette « docbtn ») : ouvrent l'aperçu prêt à imprimer. */
+export function DocButtons({ marketId, docs }: { marketId: number; docs: [string, string, string, Record<string, number | undefined>?][] }) {
   return (
     <div className="doclist">
-      {docs.map(([title, sub]) => (
-        <button key={title} type="button" className="docbtn" disabled title="Arrive avec la partie 5 (Documents)">
+      {docs.map(([title, sub, type, params]) => (
+        <Link key={`${type}-${title}`} to={docUrl(marketId, type, params)} className="docbtn">
           <span className="ic"><Icon name="doc" /></span>
           <span><b>{title}</b><span>{sub}</span></span>
-        </button>
+        </Link>
       ))}
-      <p className="muted tiny">La génération des documents arrive avec la partie 5, une fois les modèles mis au point avec le client.</p>
     </div>
   )
 }

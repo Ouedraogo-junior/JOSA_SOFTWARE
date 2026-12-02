@@ -6,6 +6,9 @@ import { FormFields } from '../../shared/ui/form/FormFields'
 import type { FieldDef, Values } from '../../shared/ui/form/fields'
 import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
+import { BrandingSection } from './BrandingSection'
+
+const pick = (d: Values) => ({ header_url: d.header_url, footer_url: d.footer_url, signature_url: d.signature_url, stamp_url: d.stamp_url })
 
 const IDENTITY: FieldDef[] = [
   { name: 'name', label: 'Raison sociale', required: true, wide: true },
@@ -112,6 +115,8 @@ function StructureForm({ initial }: { initial: Values }) {
         <h2>Signataire des documents</h2>
         <FormFields fields={SIGNATORY} values={values} errors={errors} onChange={onChange} />
       </section>
+
+      <BrandingSection values={values} onChange={(data) => setValues((v) => ({ ...v, ...pick(data) }))} />
 
       <section className="card settings-section">
         <h2>Couleurs</h2>

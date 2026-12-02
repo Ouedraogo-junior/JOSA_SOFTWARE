@@ -8,6 +8,7 @@ import { useToast } from '../../shared/ui/Toast'
 import { STATUS, type Expense } from '../expenses/api'
 import { ExpenseFormSheet } from '../expenses/ExpenseSheets'
 import { STATUS_TONE, useMarket, type MarketDetail, type StepKey, type StepState } from './api'
+import { MarketDocuments } from '../documents/MarketDocuments'
 import { MarketFormSheet } from './MarketFormSheet'
 import { BondStep } from './steps/BondStep'
 import { LockPane, SideCard } from './steps/common'
@@ -82,7 +83,7 @@ export function MarketPage() {
       )}
       {tab === 'fiche' && <FicheTab market={m} />}
       {tab === 'depenses' && <ExpensesTab market={m} onAdd={() => setAddingExpense(true)} />}
-      {tab === 'documents' && <DocumentsTab market={m} />}
+      {tab === 'documents' && <MarketDocuments market={m} />}
 
       {addingExpense && <ExpenseFormSheet expense={null} subject={`market:${m.id}`} onClose={() => setAddingExpense(false)} />}
     </div>
@@ -289,38 +290,5 @@ function ExpensesTab({ market: m, onAdd }: { market: MarketDetail; onAdd: () => 
         </SideCard>
       </div>
     </div>
-  )
-}
-
-function DocumentsTab({ market: m }: { market: MarketDetail }) {
-  const perLot = (name: string) => (m.lots.length > 1 ? m.lots.map((l) => `${name} — ${l.name.split(':')[0]}`) : [name])
-  const docs: [string, string][] = [
-    ['Demande de caution', 'Étape 2'],
-    ...perLot('Lettre de soumission').map((d): [string, string] => [d, 'Étape 3']),
-    ...perLot('Bordereau des prix unitaires').map((d): [string, string] => [d, 'Étape 3']),
-    ...perLot('Bordereau des prix pour les fournitures').map((d): [string, string] => [d, 'Étape 3']),
-    ...perLot('Bordereau des prix et calendrier').map((d): [string, string] => [d, 'Étape 3']),
-    ['Offre technique', 'Étape 4'],
-  ]
-  return (
-    <section className="card step-card">
-      <div className="card-h">
-        <h3>Documents du marché</h3>
-        <span className="badge badge-amber">Partie 5</span>
-      </div>
-      <ul className="models-list">
-        {docs.map(([name, stepName]) => (
-          <li key={name}>
-            <Icon name="doc" />
-            <b>{name}</b>
-            <span className="badge badge-grey">{stepName}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="note note-info models-note">
-        <Icon name="info" />
-        <div>Ces documents seront générés à partir de la fiche et des articles déjà saisis, avec l'en-tête de la structure.</div>
-      </div>
-    </section>
   )
 }

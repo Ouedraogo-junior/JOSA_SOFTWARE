@@ -9,7 +9,7 @@ class MarketItem extends Model
 {
     protected $fillable = [
         'position', 'product_id', 'designation', 'origin', 'unit', 'quantity', 'unit_price',
-        'delivery_time', 'delivery_place', 'requested_spec', 'proposed_spec',
+        'delivery_time', 'delivery_earliest', 'delivery_latest', 'delivery_place', 'requested_spec', 'proposed_spec',
     ];
 
     protected $casts = ['quantity' => 'float', 'unit_price' => 'integer'];

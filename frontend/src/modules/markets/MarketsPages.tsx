@@ -38,19 +38,3 @@ export function PrivateMarketsPage() {
     </div>
   )
 }
-
-export function DocumentsPage() {
-  return (
-    <div>
-      <div className="resource-head">
-        <div>
-          <h1>Documents</h1>
-          <p className="muted">Lettres, bordereaux, proformas, factures et bordereaux de livraison.</p>
-        </div>
-      </div>
-      <ComingSoon icon="doc" title="Le centre de documents arrive avec la partie 5">
-        Les modèles seront mis au point avec le client, puis générés avec l'en-tête de la structure active.
-      </ComingSoon>
-    </div>
-  )
-}
