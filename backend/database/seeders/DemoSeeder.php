@@ -10,9 +10,12 @@ use App\Modules\Catalog\Models\Competitor;
 use App\Modules\Catalog\Models\ContractingAuthority;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Core\Models\Structure;
+use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\CurrentStructure;
 use App\Modules\Core\Support\Role;
+use App\Modules\Expenses\Models\Expense;
 use App\Modules\Settings\Models\AdminPieceType;
+use App\Modules\Settings\Models\ExpenseCategory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -101,6 +104,48 @@ class DemoSeeder extends Seeder
             }
         }
 
+        $this->expenses();
+
         app(CurrentStructure::class)->clear();
+    }
+
+    /**
+     * Dépenses de la maquette dans les quatre états. Celles des marchés seront rattachées
+     * à leur marché quand le module Marchés sera en place ; ici, elles sont en frais généraux.
+     */
+    private function expenses(): void
+    {
+        if (Expense::exists()) {
+            return;
+        }
+
+        $admin = User::where('username', 'abdine')->value('id');
+        $agent = User::where('username', 'mariam')->value('id');
+        $cat = fn (string $code) => ExpenseCategory::where('code', $code)->value('id');
+        $day = fn (int $ago) => Carbon::today()->subDays($ago)->toDateString();
+
+        $rows = [
+            // [catégorie, objet, bénéficiaire, montant, il y a N jours, statut, demandeur, mode de paiement]
+            ['frais_generaux', 'Loyer du bureau – novembre', 'SCI Wend-Panga', 250000, 3, 'pending', $agent, null],
+            ['transport', 'Transport Ouagadougou – Dori (1re livraison)', 'Transports Sahel Express', 350000, 7, 'pending', $agent, null],
+            ['marchandises', 'Commande gants fournisseur Malaisie (acompte 50 %)', 'Supermax Healthcare', 980000, 15, 'pending', $admin, null],
+            ['dossier', "Achat du dossier d'appel d'offres CHU Yalgado", 'CHU Yalgado Ouédraogo', 50000, 10, 'approved', $agent, null],
+            ['marchandises', 'Achat tôles et bois (fabrication mobilier)', 'Quincaillerie Wend-Kuuni', 3850000, 35, 'paid', $admin, 'virement'],
+            ['caution', 'Commission caution de soumission', 'Coris Bank International', 15000, 126, 'paid', $admin, 'debit_compte'],
+            ['frais_generaux', 'Abonnement internet – octobre', 'Orange Burkina', 45000, 40, 'rejected', $agent, null],
+        ];
+
+        foreach ($rows as [$code, $label, $beneficiary, $amount, $ago, $status, $by, $method]) {
+            Expense::create([
+                'expense_category_id' => $cat($code), 'label' => $label, 'beneficiary' => $beneficiary,
+                'amount' => $amount, 'spent_on' => $day($ago), 'status' => $status, 'requested_by' => $by,
+                'validated_by' => $status === 'pending' ? null : $admin,
+                'validated_at' => $status === 'pending' ? null : Carbon::today()->subDays(max($ago - 1, 0)),
+                'rejection_reason' => $status === 'rejected' ? 'Facture déjà réglée par prélèvement. Merci de vérifier.' : null,
+                'paid_on' => $status === 'paid' ? $day(max($ago - 2, 0)) : null,
+                'payment_method' => $method,
+                'paid_by' => $status === 'paid' ? $admin : null,
+            ]);
+        }
     }
 }

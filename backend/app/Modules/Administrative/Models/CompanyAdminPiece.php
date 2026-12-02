@@ -4,9 +4,12 @@ namespace App\Modules\Administrative\Models;
 
 use App\Modules\Core\Concerns\BelongsToStructure;
 use App\Modules\Core\Models\StoredFile;
+use App\Modules\Expenses\Models\Expense;
+use App\Modules\Expenses\Services\ExpenseRecorder;
 use App\Modules\Settings\Models\AdminPieceType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Support\Carbon;
 
 class CompanyAdminPiece extends Model
@@ -18,6 +21,18 @@ class CompanyAdminPiece extends Model
     protected $casts = ['issued_at' => 'date:Y-m-d', 'expires_at' => 'date:Y-m-d'];
 
     protected $hidden = ['structure_id'];
+
+    protected static function booted(): void
+    {
+        // La demande de dépense liée part avec la pièce si elle n'a pas encore été validée.
+        static::deleting(fn (CompanyAdminPiece $piece) => app(ExpenseRecorder::class)->detach($piece));
+    }
+
+    /** Dépense créée pour le coût de la pièce. */
+    public function expense(): MorphOne
+    {
+        return $this->morphOne(Expense::class, 'source');
+    }
 
     public function type(): BelongsTo
     {

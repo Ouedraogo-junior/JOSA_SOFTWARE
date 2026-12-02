@@ -70,6 +70,19 @@ export const litigations: ResourceConfig = {
   ],
 }
 
+const EXPENSE_STATE: Record<string, string> = { pending: 'à valider', approved: 'approuvée', paid: 'payée', rejected: 'rejetée' }
+
+function pieceCost(i: Row) {
+  const e = i.expense as { amount: number; status: string } | null
+  if (!e) return '—'
+  return (
+    <span className="cost-cell">
+      {fcfa(e.amount)}
+      <span className="muted tiny">Dépense {EXPENSE_STATE[e.status] ?? e.status}</span>
+    </span>
+  )
+}
+
 export const pieces: ResourceConfig = {
   endpoint: '/company-admin-pieces',
   title: 'Historique des pièces',
@@ -77,6 +90,8 @@ export const pieces: ResourceConfig = {
   singular: 'la pièce',
   searchPlaceholder: 'Rechercher une référence…',
   emptyText: 'Aucune pièce enregistrée.',
+  // Le coût crée une dépense, et la pièce change les alertes de la cloche.
+  invalidates: ['/expenses', '/alerts'],
   itemTitle: (i) => s((i.type as Row | null)?.name),
   itemSubtitle: (i) => `Obtenue le ${frDate(i.issued_at as string)}${i.expires_at ? ` · expire le ${frDate(i.expires_at as string)}` : ''}`,
   itemAside: (i) => <StatusBadge status={i.status as string} />,
@@ -88,14 +103,19 @@ export const pieces: ResourceConfig = {
     { label: 'Expire le', render: (i) => frDate(i.expires_at as string) },
     { label: 'État', render: (i) => <StatusBadge status={i.status as string} /> },
     { label: 'Fichier', render: (i) => (i.file ? <span className="badge">Joint</span> : '—') },
+    { label: 'Coût', align: 'right', render: (i) => pieceCost(i) },
   ],
+  // Le coût n'est pas gardé sur la pièce : il devient une demande de dépense « Pièces administratives ».
+  toForm: (i) => ({ ...i, cost: (i.expense as Row | null)?.amount ?? null }),
   fields: [
     { name: 'admin_piece_type_id', label: 'Pièce', type: 'select', required: true, wide: true,
       optionsFrom: { endpoint: '/admin-piece-types', label: (r) => `${r.code} — ${r.name}` } },
     { name: 'issued_at', label: "Date d'obtention", type: 'date', required: true },
     { name: 'expires_at', label: "Date d'expiration", type: 'date',
       hint: 'Laissez vide : calculée avec la durée de validité de la pièce.' },
-    { name: 'reference', label: 'Référence', wide: true },
+    { name: 'reference', label: 'Référence' },
+    { name: 'cost', label: 'Coût payé', type: 'money',
+      hint: 'Crée une demande de dépense à valider par l’administrateur.' },
     { name: 'file_id', label: 'Pièce scannée', type: 'file', fileRelation: 'file', wide: true },
     { name: 'notes', label: 'Remarques', type: 'textarea', wide: true },
   ],

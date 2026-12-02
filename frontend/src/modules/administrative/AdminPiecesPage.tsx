@@ -10,14 +10,14 @@ import { StatusBadge } from './StatusBadge'
 import './administrative.css'
 
 interface OverviewRow {
-  type: { id: number; code: string; name: string; validity_days: number | null }
+  type: { id: number; code: string; name: string; validity_days: number | null; default_cost: number | null }
   piece: { id: number; issued_at: string; expires_at: string | null; file: { url: string } | null } | null
   status: string
   days_left: number | null
 }
 
 /** Situation des pièces exigées au dépôt, puis l'historique complet. */
-export function AdminPiecesPage() {
+export function AdminPiecesPage({ embedded = false }: { embedded?: boolean }) {
   const { structure } = useSession()
   const isAdmin = structure?.role === 'admin'
   const [createWith, setCreateWith] = useState<Record<string, unknown> | null>(null)
@@ -32,7 +32,7 @@ export function AdminPiecesPage() {
     <div className="pieces">
       <div className="resource-head">
         <div>
-          <h1>Pièces administratives</h1>
+          {embedded ? <h2>Pièces administratives</h2> : <h1>Pièces administratives</h1>}
           <p className="muted">
             {overview.data
               ? problems
@@ -67,7 +67,7 @@ export function AdminPiecesPage() {
                 </a>
               )}
               {isAdmin && (
-                <button className="btn" onClick={() => setCreateWith({ admin_piece_type_id: row.type.id })}>
+                <button className="btn" onClick={() => setCreateWith({ admin_piece_type_id: row.type.id, cost: row.type.default_cost })}>
                   <Icon name="plus" /> {row.piece ? 'Renouveler' : 'Ajouter'}
                 </button>
               )}

@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../shared/api/client'
 import { fieldErrors } from '../../shared/api/resources'
 import { FormFields } from '../../shared/ui/form/FormFields'
 import type { FieldDef, Values } from '../../shared/ui/form/fields'
 import { useToast } from '../../shared/ui/Toast'
+import { useSettings, type Settings } from './useSettings'
 
-type Settings = Record<string, Values>
+
 
 const GROUPS: { key: string; title: string; hint?: string; fields: FieldDef[] }[] = [
   {
@@ -41,20 +42,10 @@ const GROUPS: { key: string; title: string; hint?: string; fields: FieldDef[] }[
       { name: 'delivery_note_prices', label: 'Afficher les prix sur le bordereau de livraison', type: 'checkbox', wide: true },
     ],
   },
-  {
-    key: 'alerts', title: 'Alertes', hint: 'Nombre de jours avant l’échéance pour prévenir.',
-    fields: [
-      { name: 'deposit_days', label: 'Date limite de dépôt', type: 'number' },
-      { name: 'bond_expiry_days', label: 'Expiration d’une caution', type: 'number' },
-      { name: 'piece_expiry_days', label: 'Expiration d’une pièce administrative', type: 'number' },
-      { name: 'execution_end_days', label: "Fin d'exécution", type: 'number' },
-      { name: 'payment_late_days', label: 'Paiement en retard après (jours)', type: 'number' },
-    ],
-  },
 ]
 
 export function RatesTab() {
-  const query = useQuery({ queryKey: ['/settings'], queryFn: async () => (await api.get<Settings>('/settings')).data })
+  const query = useSettings()
   if (query.isError) return <div className="alert alert-error">{errorMessage(query.error)}</div>
   if (!query.data) return <div className="resource-loading"><div className="spinner" /></div>
   return <RatesForm initial={query.data} />
@@ -63,7 +54,8 @@ export function RatesTab() {
 function RatesForm({ initial }: { initial: Settings }) {
   const qc = useQueryClient()
   const toast = useToast()
-  const [values, setValues] = useState<Settings>(initial)
+  // Seuls les groupes de cet onglet sont envoyés : les alertes ont le leur.
+  const [values, setValues] = useState<Settings>(() => ({ rates: initial.rates, numbering: initial.numbering, documents: initial.documents }))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
 
@@ -93,7 +85,7 @@ function RatesForm({ initial }: { initial: Settings }) {
           <section key={g.key} className="card settings-section">
             <h2>{g.title}</h2>
             {g.hint && <p className="muted small">{g.hint}</p>}
-            <FormFields fields={g.fields} values={values[g.key] ?? {}} errors={groupErrors}
+            <FormFields fields={g.fields} values={(values[g.key] ?? {}) as Values} errors={groupErrors}
               onChange={(name, value) => setValues((v) => ({ ...v, [g.key]: { ...v[g.key], [name]: value } }))} />
           </section>
         )

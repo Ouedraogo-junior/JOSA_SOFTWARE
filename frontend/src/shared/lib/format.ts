@@ -29,3 +29,8 @@ export function relativeDays(days: number | null | undefined): string {
   if (days > 0) return days === 1 ? 'demain' : `dans ${days} jours`
   return days === -1 ? 'hier' : `il y a ${-days} jours`
 }
+
+/** Date du jour au format AAAA-MM-JJ (heure locale). */
+export function todayIso(): string {
+  return new Date().toLocaleDateString('en-CA')
+}

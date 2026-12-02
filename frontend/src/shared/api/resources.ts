@@ -30,23 +30,26 @@ export function useOptions<T>(endpoint: string, enabled = true) {
   })
 }
 
-/** Création ou modification selon la présence d'un id. */
-export function useSave<T extends Identified>(endpoint: string) {
+/**
+ * Création ou modification selon la présence d'un id.
+ * $also : autres listes à rafraîchir (ex. une pièce avec un coût crée une dépense et change les alertes).
+ */
+export function useSave<T extends Identified>(endpoint: string, also: string[] = []) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, values }: { id?: number; values: Record<string, unknown> }) =>
       id
         ? (await api.put<T>(`${endpoint}/${id}`, values)).data
         : (await api.post<T>(endpoint, values)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: [endpoint] }),
+    onSuccess: () => [endpoint, ...also].forEach((key) => qc.invalidateQueries({ queryKey: [key] })),
   })
 }
 
-export function useRemove(endpoint: string) {
+export function useRemove(endpoint: string, also: string[] = []) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: number) => (await api.delete(`${endpoint}/${id}`)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: [endpoint] }),
+    onSuccess: () => [endpoint, ...also].forEach((key) => qc.invalidateQueries({ queryKey: [key] })),
   })
 }
 

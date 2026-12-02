@@ -4,7 +4,9 @@ namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Core\Http\Controllers\ResourceController;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductController extends ResourceController
@@ -20,6 +22,28 @@ class ProductController extends ResourceController
     protected array $searchable = ['designation', 'category', 'usual_supplier'];
 
     protected string $orderBy = 'designation';
+
+    /** Filtre par catégorie (puces du catalogue). */
+    protected function query(Request $request): Builder
+    {
+        return parent::query($request)
+            ->when($request->query('category'), fn ($q, $c) => $q->where('category', $c));
+    }
+
+    /**
+     * Puces du catalogue : catégories réellement utilisées, avec leur nombre de produits.
+     * « suggested » : liste de départ proposée dans le formulaire.
+     */
+    public function categories(): JsonResponse
+    {
+        $used = Product::query()->whereNotNull('category')->where('category', '!=', '')
+            ->selectRaw('category, count(*) as products')->groupBy('category')->orderBy('category')->get();
+
+        return response()->json([
+            'used' => $used->map(fn ($c) => ['name' => $c->category, 'products' => (int) $c->products])->values(),
+            'suggested' => self::CATEGORIES,
+        ]);
+    }
 
     protected function rules(Request $request, ?Model $item): array
     {

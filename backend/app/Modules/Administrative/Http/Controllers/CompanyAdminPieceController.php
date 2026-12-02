@@ -3,9 +3,10 @@
 namespace App\Modules\Administrative\Http\Controllers;
 
 use App\Modules\Administrative\Models\CompanyAdminPiece;
+use App\Modules\Administrative\Services\AdminPieceOverview;
 use App\Modules\Core\Http\Controllers\ResourceController;
+use App\Modules\Expenses\Services\ExpenseRecorder;
 use App\Modules\Settings\Models\AdminPieceType;
-use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class CompanyAdminPieceController extends ResourceController
 
     protected string $orderDirection = 'desc';
 
-    protected array $with = ['type', 'file'];
+    protected array $with = ['type', 'file', 'expense:id,source_type,source_id,amount,status'];
 
     protected function query(Request $request): Builder
     {
@@ -49,6 +50,8 @@ class CompanyAdminPieceController extends ResourceController
             'expires_at' => ['nullable', 'date', 'after_or_equal:issued_at'],
             'file_id' => ['nullable', Rule::exists('files', 'id')->where('structure_id', $sid)],
             'notes' => ['nullable', 'string', 'max:500'],
+            // Coût payé pour obtenir la pièce : crée une demande de dépense « Pièces administratives ».
+            'cost' => ['nullable', 'integer', 'min:0', 'max:99999999'],
         ];
     }
 
@@ -56,7 +59,7 @@ class CompanyAdminPieceController extends ResourceController
     {
         return [
             'admin_piece_type_id' => 'pièce', 'reference' => 'référence', 'issued_at' => "date d'obtention",
-            'expires_at' => "date d'expiration", 'file_id' => 'fichier', 'notes' => 'remarques',
+            'expires_at' => "date d'expiration", 'file_id' => 'fichier', 'notes' => 'remarques', 'cost' => 'coût',
         ];
     }
 
@@ -67,6 +70,7 @@ class CompanyAdminPieceController extends ResourceController
 
     protected function prepare(array $data, Request $request, ?Model $item): array
     {
+        unset($data['cost']);
         if (empty($data['expires_at'])) {
             $validity = AdminPieceType::find($data['admin_piece_type_id'])?->validity_days;
             $data['expires_at'] = $validity ? Carbon::parse($data['issued_at'])->addDays($validity)->toDateString() : null;
@@ -75,39 +79,34 @@ class CompanyAdminPieceController extends ResourceController
         return $data;
     }
 
+    protected function saved(Model $item, array $data, Request $request): void
+    {
+        /** @var CompanyAdminPiece $item */
+        if (! array_key_exists('cost', $data)) {
+            return;
+        }
+        $type = $item->type()->first();
+        app(ExpenseRecorder::class)->syncFor($item, 'pieces', [
+            'label' => "Obtention de la pièce {$type->code} — {$type->name}",
+            'amount' => (int) ($data['cost'] ?? 0),
+            'spent_on' => $item->issued_at->toDateString(),
+            'file_id' => $item->file_id,
+        ]);
+    }
+
     protected function transform(Model $item): array
     {
         return $item->toArray() + $item->status($this->warnDays());
     }
 
-    /**
-     * Situation de chaque pièce exigée : la plus récente obtenue, ou « manquante ».
-     * Servira aussi au suivi des pièces après soumission (étape 5).
-     */
-    public function overview(): JsonResponse
+    /** Situation de chaque pièce exigée (voir AdminPieceOverview). */
+    public function overview(AdminPieceOverview $overview): JsonResponse
     {
-        $warn = $this->warnDays();
-        $types = AdminPieceType::where('active', true)->orderBy('position')->get();
-        $latest = CompanyAdminPiece::with('file')
-            ->whereIn('admin_piece_type_id', $types->pluck('id'))
-            ->orderByDesc('issued_at')->orderByDesc('id')
-            ->get()
-            ->unique('admin_piece_type_id')
-            ->keyBy('admin_piece_type_id');
-
-        return response()->json($types->map(function (AdminPieceType $type) use ($latest, $warn) {
-            $piece = $latest->get($type->id);
-
-            return [
-                'type' => $type->only(['id', 'code', 'name', 'validity_days', 'default_cost']),
-                'piece' => $piece?->toArray(),
-                ...($piece ? $piece->status($warn) : ['status' => 'manquante', 'days_left' => null]),
-            ];
-        })->values());
+        return response()->json($overview->rows());
     }
 
     private function warnDays(): int
     {
-        return (int) app(SettingsService::class)->get('alerts.piece_expiry_days');
+        return app(AdminPieceOverview::class)->warnDays();
     }
 }

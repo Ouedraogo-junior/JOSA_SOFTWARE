@@ -124,7 +124,7 @@ function SelectInput({ def, common, value, onChange }: {
         const match = options.find((o) => String(o.value) === raw)
         onChange(def.name, raw === '' ? null : (match?.value ?? raw))
       }}>
-      <option value="">{remote.isLoading ? 'Chargement…' : '— Choisir —'}</option>
+      <option value="">{remote.isLoading ? 'Chargement…' : (def.emptyLabel ?? '— Choisir —')}</option>
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   )

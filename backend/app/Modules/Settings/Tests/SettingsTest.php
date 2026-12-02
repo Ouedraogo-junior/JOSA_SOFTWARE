@@ -33,6 +33,8 @@ class SettingsTest extends TestCase
             ->assertJsonPath('data.4.validity_days', null);
 
         $this->getJson('/api/banks')->assertJsonCount(count(StructureDefaults::BANKS), 'data');
+        $this->getJson('/api/salutations')->assertJsonCount(count(StructureDefaults::SALUTATIONS), 'data')
+            ->assertJsonPath('meta.can_write', false);
         $this->getJson('/api/expense-categories')->assertJsonFragment(['code' => 'caution', 'is_system' => true]);
     }
 

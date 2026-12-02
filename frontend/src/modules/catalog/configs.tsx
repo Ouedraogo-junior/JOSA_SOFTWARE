@@ -1,4 +1,5 @@
 import type { ResourceConfig } from '../../shared/ui/resource/ResourcePage'
+import { api } from '../../shared/api/client'
 import { fcfa } from '../../shared/lib/format'
 
 type Row = Record<string, unknown> & { id: number }
@@ -15,8 +16,8 @@ const COUNTRIES = ['Burkina Faso', 'Chine', 'Inde', 'France', 'Allemagne', 'Turq
 
 export const products: ResourceConfig = {
   endpoint: '/products',
-  title: 'Produits',
-  description: 'Décrits une fois, puis choisis dans les marchés et les commandes.',
+  title: 'Catalogue de produits',
+  description: 'Décrits une fois et réutilisés dans les marchés et les commandes.',
   newLabel: 'Nouveau produit',
   singular: 'le produit',
   searchPlaceholder: 'Rechercher un produit, une catégorie…',
@@ -34,9 +35,18 @@ export const products: ResourceConfig = {
     { label: 'Catégorie', render: (i) => s(i.category) },
     { label: 'Conditionnement', render: (i) => s(i.packaging || i.unit) },
     { label: 'Origine', render: (i) => s(i.origin_country) },
-    { label: 'Prix de réf. HTVA', align: 'right', render: (i) => fcfa(i.reference_price as number | null) },
+    { label: 'Prix de référence HT', align: 'right', render: (i) => fcfa(i.reference_price as number | null) },
+    { label: 'Spécifications proposées', render: (i) => <span className="muted small clamp-2">{s(i.proposed_spec) || '—'}</span> },
     { label: '', render: inactive },
   ],
+  // Puces de catégories, comme dans la maquette.
+  chips: {
+    param: 'category',
+    allLabel: 'Toutes',
+    queryKey: 'categories',
+    load: async () => (await api.get<{ used: { name: string; products: number }[] }>('/products/categories')).data.used
+      .map((c) => ({ value: c.name, label: c.name })),
+  },
   defaults: { origin_country: 'Burkina Faso', unit: 'Unité', active: true },
   fields: [
     { name: 'designation', label: 'Désignation', required: true, wide: true },

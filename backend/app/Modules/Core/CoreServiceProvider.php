@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core;
 
+use App\Modules\Core\Support\Alerts;
 use App\Modules\Core\Support\CurrentStructure;
 use App\Modules\ModuleServiceProvider;
 
@@ -12,5 +13,7 @@ class CoreServiceProvider extends ModuleServiceProvider
     {
         // Une seule instance par requête : la structure active est partagée par tous les modules.
         $this->app->scoped(CurrentStructure::class);
+        // Les sources d'alertes sont enregistrées une fois, au démarrage des modules.
+        $this->app->singleton(Alerts::class);
     }
 }

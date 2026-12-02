@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { IconName } from '../shared/ui/Icon'
 import type { Role } from '../modules/core/types'
 
@@ -18,6 +18,10 @@ export interface NavItem {
   /** Réservé à certains rôles ; absent = tous les rôles. */
   roles?: Role[]
   section?: string
+  /** Lien actif seulement sur l'adresse exacte (tableau de bord « / »). */
+  end?: boolean
+  /** Pastille affichée à droite du lien (ex. nombre de dépenses à valider). */
+  badge?: ComponentType
 }
 
 export interface AppModule {
@@ -29,9 +33,22 @@ export interface AppModule {
 import { administrativeModule } from '../modules/administrative'
 import { catalogModule } from '../modules/catalog'
 import { accountModule, coreModule } from '../modules/core'
+import { expensesModule } from '../modules/expenses'
+import { marketsModule } from '../modules/markets'
 import { settingsModule } from '../modules/settings'
 
-/** Les modules s'ajoutent ici au fil des parties ; l'ordre est celui du menu. */
-export const modules: AppModule[] = [coreModule, catalogModule, administrativeModule, settingsModule, accountModule]
+/**
+ * Les modules s'ajoutent ici au fil des parties. L'ordre est celui du menu de la maquette :
+ * Pilotage (tableau de bord) · Marchés (publics, privés, documents) · Gestion (dépenses, catalogue, paramètres).
+ */
+export const modules: AppModule[] = [
+  coreModule,
+  marketsModule,
+  expensesModule,
+  catalogModule,
+  settingsModule,
+  administrativeModule,
+  accountModule,
+]
 
 export const navItems = modules.flatMap((m) => m.nav)

@@ -1,3 +1,6 @@
+/* Mise en page reprise de la maquette (barre latérale bleue, barre du haut blanche).
+   Téléphone d'abord ; la barre latérale apparaît à partir de 1024 px. */
+
 /* ===== Téléphone (par défaut) ===== */
 .shell {
   min-height: 100dvh;
@@ -19,64 +22,99 @@
   height: var(--topbar-h);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 0 8px 0 12px;
   background: #fff;
   border-bottom: 1px solid var(--line);
 }
 
-.topbar-structure {
+.topbar-brand {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  border: 0;
-  background: none;
-  padding: 0;
-  cursor: pointer;
 }
 
-.topbar-structure:disabled {
-  cursor: default;
-}
-
-.topbar-title {
-  font-weight: 650;
+.topbar-brand b {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.topbar-swap {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-3);
+.topbar-search {
+  display: none;
 }
 
-.title-full {
-  display: none;
+.topbar-sp {
+  flex: 1;
+}
+
+.iconbtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--ink-2);
+  flex: none;
+}
+
+.iconbtn .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.iconbtn .dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10.5px;
+  border-radius: 9px;
+  padding: 1px 5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.user-menu,
+.bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .topbar-user {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex: none;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
 }
 
-.topbar-user-text {
+.topbar-user:hover {
+  background: var(--bg);
+}
+
+.topbar-user-text,
+.topbar-chevron,
+.topbar-logout {
   display: none;
 }
 
-.icon-btn {
-  min-width: 44px;
-  padding: 0;
-}
-
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -84,6 +122,7 @@
   color: var(--accent-2);
   font-weight: 700;
   font-size: 13px;
+  flex: none;
 }
 
 .structure-logo {
@@ -108,9 +147,158 @@
   height: 18px;
 }
 
+/* Menus déroulants (utilisateur, alertes) */
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(16, 34, 64, 0.16);
+  padding: 6px;
+}
+
+.user-popover {
+  width: 250px;
+}
+
+.user-popover-head {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.user-popover button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.user-popover button:hover {
+  background: var(--bg);
+}
+
+.user-popover button .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+
+.user-popover button.danger,
+.user-popover button.danger .icon {
+  color: var(--red);
+}
+
+.bell-popover {
+  position: fixed;
+  top: calc(var(--topbar-h) + 6px);
+  left: 8px;
+  right: 8px;
+  max-height: 70dvh;
+  overflow: auto;
+}
+
+.bell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bell-empty {
+  padding: 12px 10px;
+  margin: 0;
+}
+
+.bell-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0;
+}
+
+.bell-list button {
+  display: flex;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.bell-list button:hover {
+  background: var(--bg);
+}
+
+.bell-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.bell-ic .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.tone-red { background: var(--red-soft); color: var(--red); }
+.tone-orange { background: var(--accent-soft); color: var(--accent-2); }
+.tone-amber { background: var(--amber-soft); color: var(--amber); }
+.tone-blue { background: var(--brand-soft); color: var(--brand-3); }
+.tone-green { background: var(--green-soft); color: var(--green); }
+
+.bell-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.bell-text b {
+  font-size: 13.5px;
+}
+
+.bell-text span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 .content {
   padding: 16px;
   max-width: 1360px;
+}
+
+/* Pastille de nombre (Dépenses à valider) */
+.nav-count {
+  margin-left: auto;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  font-style: normal;
+  border-radius: 10px;
+  padding: 1px 7px;
+  line-height: 1.5;
 }
 
 /* Barre de navigation du bas */
@@ -129,6 +317,7 @@
 
 .bottomnav-link {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -140,6 +329,19 @@
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.bottomnav-icon {
+  position: relative;
+  display: grid;
+}
+
+.bottomnav-icon .nav-count {
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  font-size: 10px;
+  padding: 0 5px;
 }
 
 .bottomnav-link.active {
@@ -178,9 +380,9 @@
 }
 
 .nav-section {
-  font-size: 11px;
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--ink-3);
   margin: 14px 12px 6px;
 }
@@ -213,16 +415,11 @@
   }
   .topbar {
     padding: 0 16px 0 20px;
-  }
-  .title-short {
-    display: none;
-  }
-  .title-full {
-    display: inline;
+    gap: 12px;
   }
   .topbar-user-text {
     display: grid;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   .topbar-user-text b {
     font-size: 13px;
@@ -231,9 +428,22 @@
     font-size: 11.5px;
     color: var(--ink-3);
   }
+  .topbar-chevron {
+    display: block;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-3);
+  }
+  .bell-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: auto;
+    right: 0;
+    width: 360px;
+  }
 }
 
-/* ===== Ordinateur : barre latérale, plus de barre du bas ===== */
+/* ===== Ordinateur : barre latérale de la maquette, plus de barre du bas ===== */
 @media (min-width: 1024px) {
   .shell {
     display: grid;
@@ -244,7 +454,7 @@
   }
   .bottomnav,
   .drawer-backdrop,
-  .topbar-logo-mobile {
+  .topbar-brand {
     display: none;
   }
   .sidebar {
@@ -254,48 +464,47 @@
     top: 0;
     height: 100dvh;
     background: var(--brand);
-    color: #d4def0;
+    color: #c9d5ea;
   }
-  .sidebar-brand {
+  .sidebar-logo {
+    background: #fff;
+    margin: 14px;
+    border-radius: 10px;
+    padding: 8px 10px;
+    min-height: 74px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 14px;
-    padding: 10px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.08);
-  }
-  .sidebar-brand .structure-logo {
-    background: #fff !important;
+    justify-content: center;
     color: var(--brand);
+    font-size: 20px;
+    text-align: center;
   }
-  .sidebar-brand-text {
-    display: grid;
-    line-height: 1.2;
-    min-width: 0;
-  }
-  .sidebar-brand-text b {
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .sidebar-brand-text span {
-    font-size: 11.5px;
-    opacity: 0.7;
+  .sidebar-logo img {
+    max-height: 58px;
+    max-width: 100%;
+    object-fit: contain;
   }
   .sidebar-nav {
     flex: 1;
     overflow: auto;
-    padding: 4px 10px;
+    padding: 6px 10px;
   }
   .sidebar .nav-section {
     color: #7f93b8;
+    margin: 16px 12px 6px;
   }
   .sidebar .nav-link {
     color: #d4def0;
     min-height: 40px;
+    gap: 11px;
+    margin: 2px 0;
+    font-weight: 500;
     position: relative;
+  }
+  .sidebar .nav-link .icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.85;
   }
   .sidebar .nav-link:hover {
     background: rgba(255, 255, 255, 0.07);
@@ -324,6 +533,33 @@
   .topbar {
     height: 62px;
     padding: 0 26px;
+    gap: 16px;
+  }
+  .topbar-search {
+    display: block;
+    position: relative;
+    flex: 1;
+    max-width: 420px;
+  }
+  .topbar-search input {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 9px;
+    padding: 9px 12px 9px 36px;
+    font: inherit;
+    font-size: 14px;
+  }
+  .topbar-search .icon {
+    position: absolute;
+    left: 11px;
+    top: 10px;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-3);
+  }
+  .topbar-logout {
+    display: grid;
   }
   .content {
     padding: 24px 26px 48px;

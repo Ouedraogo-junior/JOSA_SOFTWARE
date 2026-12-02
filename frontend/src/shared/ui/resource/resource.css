@@ -110,8 +110,9 @@
   text-align: right;
   font-size: 13px;
   display: grid;
-  gap: 4px;
+  gap: 6px;
   justify-items: end;
+  align-content: start;
 }
 
 .table-wrap {
@@ -220,4 +221,13 @@
   .resource-head h1 {
     font-size: 24px;
   }
+}
+
+/* Texte coupé à deux lignes (spécifications dans le tableau) */
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 320px;
 }

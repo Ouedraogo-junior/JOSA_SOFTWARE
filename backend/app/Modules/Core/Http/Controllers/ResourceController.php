@@ -60,6 +60,9 @@ abstract class ResourceController extends Controller
         return $data;
     }
 
+    /** Point d'extension : après création ou modification (dépense liée, historique…). */
+    protected function saved(Model $item, array $data, Request $request): void {}
+
     /** Point d'extension : vérifier qu'une suppression est permise. */
     protected function beforeDestroy(Model $item): void {}
 
@@ -114,6 +117,7 @@ abstract class ResourceController extends Controller
         $this->authorizeWrite();
         $data = $request->validate($this->rules($request, null), $this->messages(), $this->attributes());
         $item = $this->model::create($this->prepare($data, $request, null));
+        $this->saved($item, $data, $request);
 
         return response()->json($this->transform($item->fresh($this->with)), 201);
     }
@@ -124,6 +128,7 @@ abstract class ResourceController extends Controller
         $item = $this->find($id);
         $data = $request->validate($this->rules($request, $item), $this->messages(), $this->attributes());
         $item->update($this->prepare($data, $request, $item));
+        $this->saved($item, $data, $request);
 
         return response()->json($this->transform($item->fresh($this->with)));
     }

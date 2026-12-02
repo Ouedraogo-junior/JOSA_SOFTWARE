@@ -71,3 +71,9 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.cost-cell {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+}

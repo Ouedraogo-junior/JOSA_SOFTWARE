@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { errorMessage } from '../../api/client'
 import { fieldErrors, useList, useRemove, useSave } from '../../api/resources'
 import { FormFields } from '../form/FormFields'
@@ -41,6 +42,18 @@ export interface ResourceConfig<T extends Row = Row> {
   deleteLabel?: string
   /** Paramètres fixes ajoutés à la requête de liste. */
   params?: Record<string, string | number>
+  /** Puces de filtre au-dessus de la liste (ex. catégories du catalogue). */
+  chips?: ChipsFilter
+  /** Autres données à rafraîchir après un enregistrement (ex. ['/expenses', '/alerts']). */
+  invalidates?: string[]
+}
+
+export interface ChipsFilter {
+  /** Paramètre envoyé à l'API (ex. category). */
+  param: string
+  allLabel: string
+  queryKey: string
+  load: () => Promise<{ value: string; label: string }[]>
 }
 
 interface ResourcePageProps<T extends Row> {
@@ -73,7 +86,17 @@ export function ResourcePage<T extends Row>({ config, embedded, createWith }: Re
     }
   }
 
-  const list = useList<T>(config.endpoint, { q: search || undefined, per_page: 200, ...config.params })
+  const [chip, setChip] = useState<string | null>(null)
+  const chipOptions = useQuery({
+    queryKey: [config.endpoint, 'chips', config.chips?.queryKey],
+    queryFn: () => config.chips!.load(),
+    enabled: !!config.chips,
+  })
+
+  const list = useList<T>(config.endpoint, {
+    q: search || undefined, per_page: 200, ...config.params,
+    ...(config.chips && chip ? { [config.chips.param]: chip } : {}),
+  })
   const canWrite = list.data?.meta.can_write ?? false
   const items = list.data?.data ?? []
 
@@ -102,14 +125,23 @@ export function ResourcePage<T extends Row>({ config, embedded, createWith }: Re
           onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
       </label>
 
+      {config.chips && (chipOptions.data?.length ?? 0) > 0 && (
+        <div className="chips" role="group" aria-label="Filtrer">
+          <button className="chip" aria-pressed={chip === null} onClick={() => setChip(null)}>{config.chips.allLabel}</button>
+          {chipOptions.data!.map((c) => (
+            <button key={c.value} className="chip" aria-pressed={chip === c.value} onClick={() => setChip(c.value)}>{c.label}</button>
+          ))}
+        </div>
+      )}
+
       {list.isError && <div className="alert alert-error">{errorMessage(list.error)}</div>}
 
       {list.isLoading ? (
         <div className="resource-loading"><div className="spinner" /></div>
       ) : items.length === 0 ? (
         <div className="empty card">
-          <p>{search ? `Aucun résultat pour « ${search} ».` : config.emptyText}</p>
-          {canWrite && !search && (
+          <p>{search ? `Aucun résultat pour « ${search} ».` : chip ? 'Aucun élément dans cette catégorie.' : config.emptyText}</p>
+          {canWrite && !search && !chip && (
             <button className="btn" onClick={openNew}><Icon name="plus" /> {config.newLabel}</button>
           )}
         </div>
@@ -172,7 +204,8 @@ export function ResourcePage<T extends Row>({ config, embedded, createWith }: Re
   )
 }
 
-function ResourceForm<T extends Row>({ config, item, initial, readOnly, onClose }: {
+/** Panneau de création / modification d'un élément (réutilisé par les cartes de l'onglet Listes). */
+export function ResourceForm<T extends Row>({ config, item, initial, readOnly, onClose }: {
   config: ResourceConfig<T>
   item: T | null
   initial: Values | null
@@ -180,8 +213,8 @@ function ResourceForm<T extends Row>({ config, item, initial, readOnly, onClose 
   onClose: () => void
 }) {
   const toast = useToast()
-  const save = useSave<T>(config.endpoint)
-  const remove = useRemove(config.endpoint)
+  const save = useSave<T>(config.endpoint, config.invalidates)
+  const remove = useRemove(config.endpoint, config.invalidates)
   const [values, setValues] = useState<Values>(() =>
     item ? (config.toForm ? config.toForm(item) : { ...item }) : { ...config.defaults, ...initial },
   )

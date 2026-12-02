@@ -219,13 +219,14 @@ fieldset.plain {
   color: var(--red);
 }
 
-/* ---------- Onglets défilants ---------- */
+/* ---------- Onglets soulignés (maquette), défilants sur téléphone ---------- */
 .tabs {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   margin: 0 -16px 16px;
-  padding: 0 16px 2px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
   scrollbar-width: none;
 }
 
@@ -235,22 +236,103 @@ fieldset.plain {
 
 .tab {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink-3);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tab[aria-selected='true'],
+.tab.active {
+  color: var(--brand);
+  border-bottom-color: var(--accent);
+}
+
+.tab-count {
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 0 6px;
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+/* ---------- Puces de filtre (catalogue, dépenses) ---------- */
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -16px 14px;
+  padding: 0 16px 2px;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--line-2);
   border-radius: 20px;
   background: #fff;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
 }
 
-.tab[aria-selected='true'] {
+.chip[aria-pressed='true'] {
   background: var(--brand);
   border-color: var(--brand);
   color: #fff;
+}
+
+/* ---------- Encadrés d'information (maquette .note) ---------- */
+.note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.note .icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.note-info { background: var(--brand-soft); color: #1b3d74; }
+.note-warn { background: var(--amber-soft); color: #7a5310; }
+.note-ok { background: var(--green-soft); color: #155f35; }
+
+/* ---------- Pastilles d'état avec point (maquette .bd) ---------- */
+.badge-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 5px;
+}
+
+.badge-blue {
+  background: var(--brand-soft);
+  color: var(--brand-3);
 }
 
 .badge-green {
@@ -284,6 +366,11 @@ fieldset.plain {
     margin: 0 0 18px;
     padding: 0;
   }
+  .chips {
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+    padding: 0;
+  }
 }
 
 @media (min-width: 720px) {
@@ -306,4 +393,205 @@ fieldset.plain {
     bottom: 24px;
     width: 360px;
   }
+}
+
+/* ---------- Partie à venir ---------- */
+.coming-soon {
+  text-align: center;
+  padding: 36px 20px;
+}
+
+.coming-soon-ic {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand-3);
+  margin-bottom: 12px;
+}
+
+.coming-soon h2 {
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+
+.coming-soon p {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ---------- Utilitaires ---------- */
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.tiny {
+  font-size: 12px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.icon-sm {
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
+}
+
+/* Petits boutons des tableaux (maquette : Approuver / Rejeter) */
+.btn-sm {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13px;
+  gap: 5px;
+}
+
+.btn-sm .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-ok {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.btn-bad {
+  background: #fff;
+  border-color: #f0c4bf;
+  color: var(--red);
+}
+
+.sheet-lead {
+  margin: 0 0 14px;
+}
+
+/* ---------- Indicateurs (maquette .kpi) ---------- */
+.kpis {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.kpi {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 16px;
+}
+
+.kpi-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.kpi-ic .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.kpi b {
+  font-size: 24px;
+  display: block;
+  line-height: 1.15;
+  margin: 3px 0 2px;
+}
+
+.kpi b.kpi-money {
+  font-size: 19px;
+}
+
+.kpi span {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.kpi-lab {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-weight: 550;
+}
+
+/* ---------- Frise d'historique (maquette .timeline) ---------- */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 14px 22px;
+  border-left: 2px solid var(--line);
+}
+
+.timeline li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--line-2);
+}
+
+.timeline li.done::before {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.timeline li.bad::before {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.timeline b {
+  font-size: 14px;
+}
+
+.timeline span,
+.timeline q {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.timeline q {
+  color: var(--red);
+}
+
+@media (min-width: 640px) {
+  .kpis {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ---------- En-tête de carte (maquette .card-h) ---------- */
+.card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card-h h3 {
+  font-size: 15px;
 }

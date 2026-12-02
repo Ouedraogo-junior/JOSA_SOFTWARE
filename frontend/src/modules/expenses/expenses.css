@@ -1,0 +1,73 @@
+.expenses-block {
+  margin: 0 0 16px;
+}
+
+.expenses > .note-info {
+  margin-top: 16px;
+}
+
+.expense-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.expense-card-main {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.expense-card .expense-actions,
+.expense-card .expense-reason {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+
+.expense-card .expense-actions .btn {
+  flex: 1;
+}
+
+.expense-actions {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.expense-label {
+  font-weight: 550;
+}
+
+.expense-reason {
+  display: inline-block;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expense-history {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.expense-history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.expense-note {
+  margin-top: 14px;
+}

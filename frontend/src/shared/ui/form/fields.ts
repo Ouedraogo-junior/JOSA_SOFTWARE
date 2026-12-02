@@ -32,6 +32,8 @@ export interface FieldDef {
   options?: Option[]
   /** Choix chargés depuis une liste de l'API (banques, types de pièces…). */
   optionsFrom?: { endpoint: string; label: (row: Record<string, unknown>) => string }
+  /** Libellé du choix vide d'un select (par défaut « — Choisir — »). */
+  emptyLabel?: string
   /** Suggestions proposées pendant la saisie (texte libre accepté). */
   suggestions?: string[]
   /** Occupe toute la largeur sur ordinateur. */

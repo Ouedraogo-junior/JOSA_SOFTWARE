@@ -1,56 +1,74 @@
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, NavLink, useParams } from 'react-router-dom'
 import { ResourcePage } from '../../shared/ui/resource/ResourcePage'
-import { lists, users } from './configs'
+import { AdminPiecesPage } from '../administrative/AdminPiecesPage'
+import { litigations, staff } from '../administrative/configs'
+import { AlertsTab } from './AlertsTab'
+import { pieceTypes, users } from './configs'
+import { ListsTab } from './ListsTab'
+import { ModelsTab } from './ModelsTab'
 import { RatesTab } from './RatesTab'
 import { StructureTab } from './StructureTab'
 import './settings.css'
 
+/**
+ * Onglets de la maquette (Entreprise, Taux, Listes, Alertes, Modèles de documents, Personnel, Utilisateurs),
+ * plus « Pièces administratives » ajouté par le cahier des charges v0.2, placé à côté de Personnel.
+ */
 const TABS = [
-  { key: 'structure', label: 'Structure' },
-  { key: 'taux', label: 'Taux et documents' },
+  { key: 'entreprise', label: 'Entreprise' },
+  { key: 'taux', label: 'Taux' },
   { key: 'listes', label: 'Listes' },
+  { key: 'alertes', label: 'Alertes' },
+  { key: 'modeles', label: 'Modèles de documents' },
+  { key: 'personnel', label: 'Personnel' },
+  { key: 'pieces', label: 'Pièces administratives' },
   { key: 'utilisateurs', label: 'Utilisateurs' },
 ]
 
-/** Paramètres de la structure (administrateur). L'onglet est gardé dans l'adresse. */
+/** Paramètres de la structure (administrateur). L'onglet est dans l'adresse : /parametres/listes. */
 export function SettingsPage() {
-  const [params, setParams] = useSearchParams()
-  const tab = TABS.some((t) => t.key === params.get('onglet')) ? params.get('onglet')! : 'structure'
-  const listKey = lists.some((l) => l.key === params.get('liste')) ? params.get('liste')! : lists[0].key
-  const list = lists.find((l) => l.key === listKey)!
+  const { onglet } = useParams()
+  if (onglet && !TABS.some((t) => t.key === onglet)) return <Navigate to="/parametres" replace />
+  const tab = onglet ?? 'entreprise'
 
   return (
     <div>
       <div className="resource-head">
         <div>
           <h1>Paramètres</h1>
-          <p className="muted">Propres à cette structure. Les autres structures ont les leurs.</p>
+          <p className="muted">Réglages et listes utilisés dans tout le logiciel, propres à cette structure.</p>
         </div>
       </div>
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t.key} role="tab" className="tab" aria-selected={tab === t.key}
-            onClick={() => setParams({ onglet: t.key }, { replace: true })}>
+          <NavLink key={t.key} to={`/parametres/${t.key}`} replace role="tab" className="tab"
+            aria-selected={tab === t.key}>
             {t.label}
-          </button>
+          </NavLink>
         ))}
       </div>
 
-      {tab === 'structure' && <StructureTab />}
-      {tab === 'taux' && <RatesTab />}
-      {tab === 'utilisateurs' && <ResourcePage key="users" config={users} embedded />}
-      {tab === 'listes' && (
-        <>
-          <label className="field list-picker">
-            <span className="sr-only">Liste à modifier</span>
-            <select value={listKey} onChange={(e) => setParams({ onglet: 'listes', liste: e.target.value }, { replace: true })}>
-              {lists.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
-            </select>
-          </label>
-          <ResourcePage key={list.key} config={list.config} embedded />
-        </>
+      {tab === 'entreprise' && (
+        <div className="settings-stack">
+          <StructureTab />
+          <div className="card settings-embedded">
+            <ResourcePage key="litigations" config={litigations} embedded />
+          </div>
+        </div>
       )}
+      {tab === 'taux' && <RatesTab />}
+      {tab === 'listes' && <ListsTab />}
+      {tab === 'alertes' && <AlertsTab />}
+      {tab === 'modeles' && <ModelsTab />}
+      {tab === 'personnel' && <ResourcePage key="staff" config={staff} embedded />}
+      {tab === 'pieces' && (
+        <div className="settings-stack">
+          <AdminPiecesPage embedded />
+          <ResourcePage key="piece-types" config={pieceTypes} embedded />
+        </div>
+      )}
+      {tab === 'utilisateurs' && <ResourcePage key="users" config={users} embedded />}
     </div>
   )
 }

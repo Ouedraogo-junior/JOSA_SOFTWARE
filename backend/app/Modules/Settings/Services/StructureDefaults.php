@@ -7,6 +7,7 @@ use App\Modules\Settings\Models\AdminPieceType;
 use App\Modules\Settings\Models\Bank;
 use App\Modules\Settings\Models\ExpenseCategory;
 use App\Modules\Settings\Models\ProcedureType;
+use App\Modules\Settings\Models\Salutation;
 use App\Modules\Settings\Models\Unit;
 use Illuminate\Database\Eloquent\Model;
 
@@ -35,6 +36,14 @@ class StructureDefaults
         "Appel d'offres ouvert",
         "Appel d'offres restreint",
         'Entente directe',
+    ];
+
+    /** Formules d'appel proposées dans les lettres. */
+    public const SALUTATIONS = [
+        'Monsieur le Directeur',
+        'Madame la Directrice',
+        'Camarade Directeur',
+        "Monsieur le Président de la Commission d'attribution des marchés",
     ];
 
     /** Catégories utilisées par les dépenses automatiques (code) puis libres. */
@@ -71,7 +80,7 @@ class StructureDefaults
 
     private function createDefaults(int $sid): void
     {
-        foreach ([Bank::class => self::BANKS, Unit::class => self::UNITS, ProcedureType::class => self::PROCEDURE_TYPES] as $model => $names) {
+        foreach ([Bank::class => self::BANKS, Unit::class => self::UNITS, ProcedureType::class => self::PROCEDURE_TYPES, Salutation::class => self::SALUTATIONS] as $model => $names) {
             foreach ($names as $name) {
                 $model::withoutGlobalScopes()->firstOrCreate(['structure_id' => $sid, 'name' => $name]);
             }

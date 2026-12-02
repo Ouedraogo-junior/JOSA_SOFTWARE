@@ -90,4 +90,19 @@ class CatalogTest extends TestCase
         $this->deleteJson("/api/products/{$id}")->assertOk();
         $this->getJson("/api/products/{$id}")->assertNotFound();
     }
+
+    public function test_les_puces_du_catalogue_listent_les_categories_utilisees(): void
+    {
+        $structure = Structure::factory()->create();
+        $this->actingIn($structure);
+        foreach ([['Savon', "Produit d'hygiène"], ['Javel', "Produit d'hygiène"], ['Lit', 'Mobilier médical']] as [$d, $c]) {
+            $this->postJson('/api/products', ['designation' => $d, 'category' => $c])->assertCreated();
+        }
+
+        $this->getJson('/api/products/categories')->assertOk()
+            ->assertJsonPath('used.0.name', 'Mobilier médical')
+            ->assertJsonPath('used.1.products', 2)
+            ->assertJsonCount(2, 'used');
+        $this->getJson('/api/products?category=Mobilier médical')->assertJsonPath('meta.total', 1);
+    }
 }

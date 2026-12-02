@@ -34,7 +34,7 @@ Comptes de démonstration (mot de passe : `password`). On se connecte avec le ps
 | aicha | secretariat@josa.bf | Agent JOSA AMC |
 | fasodev | admin@fasodev.bf | Administrateur de la plateforme |
 
-Les données de démonstration (produits, autorités, clients, personnel, pièces administratives) viennent de la maquette. Les durées de validité et coûts des 6 pièces administratives sont provisoires, modifiables dans Paramètres › Listes.
+Les données de démonstration (produits, autorités, clients, personnel, pièces administratives, dépenses) viennent de la maquette. Les durées de validité et coûts des 6 pièces administratives sont provisoires, modifiables dans Paramètres › Pièces administratives.
 
 ## Tests
 

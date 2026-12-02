@@ -3,16 +3,16 @@ import { AccountPage } from './pages/AccountPage'
 import { HomePage } from './pages/HomePage'
 import './pages/home.css'
 
-/** Module Core : accueil. Connexion et choix de structure sont hors mise en page (voir App.tsx). */
+/** Module Core : tableau de bord. Connexion et choix de structure sont hors mise en page (voir App.tsx). */
 export const coreModule: AppModule = {
   id: 'core',
   routes: [{ path: '/', element: <HomePage /> }],
-  nav: [{ to: '/', label: 'Accueil', icon: 'home', mobile: true }],
+  nav: [{ to: '/', end: true, label: 'Tableau de bord', mobileLabel: 'Accueil', icon: 'home', mobile: true, section: 'Pilotage' }],
 }
 
-/** Compte de l'utilisateur connecté (en fin de menu). */
+/** Compte de l'utilisateur : ouvert depuis le menu sur son nom (barre du haut), pas depuis le menu latéral. */
 export const accountModule: AppModule = {
   id: 'account',
   routes: [{ path: '/mon-compte', element: <AccountPage /> }],
-  nav: [{ to: '/mon-compte', label: 'Mon compte', icon: 'key', section: 'Compte' }],
+  nav: [],
 }

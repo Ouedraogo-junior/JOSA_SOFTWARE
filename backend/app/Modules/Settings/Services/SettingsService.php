@@ -34,12 +34,21 @@ class SettingsService
             'delivery_note_prices' => false,
             'warranty_months' => 12,       // engagement de garantie de l'offre technique
         ],
+        // Alertes de la cloche, comme dans la maquette : chacune s'active et a son délai.
         'alerts' => [
+            'deposit_on' => true,
             'deposit_days' => 7,           // avant la date limite de dépôt
+            'bond_on' => true,
             'bond_expiry_days' => 10,      // avant expiration d'une caution
+            'piece_on' => true,
             'piece_expiry_days' => 15,     // avant expiration d'une pièce administrative
-            'execution_end_days' => 10,    // avant la fin d'exécution
-            'payment_late_days' => 30,     // facture non payée après ce délai
+            'execution_on' => true,
+            'execution_end_days' => 15,    // avant la fin d'exécution
+            'validation_on' => true,       // dépenses, enregistrements, encaissements à valider (immédiat)
+            'payment_on' => true,
+            'payment_late_days' => 60,     // facture non payée après ce délai
+            'retention_on' => true,
+            'retention_days' => 30,        // avant la date de restitution de la retenue de garantie
         ],
     ];
 
@@ -60,11 +69,19 @@ class SettingsService
         'documents.place' => ['string', 'max:80'],
         'documents.delivery_note_prices' => ['boolean'],
         'documents.warranty_months' => ['integer', 'min:0', 'max:120'],
+        'alerts.deposit_on' => ['boolean'],
         'alerts.deposit_days' => ['integer', 'min:0', 'max:365'],
+        'alerts.bond_on' => ['boolean'],
         'alerts.bond_expiry_days' => ['integer', 'min:0', 'max:365'],
+        'alerts.piece_on' => ['boolean'],
         'alerts.piece_expiry_days' => ['integer', 'min:0', 'max:365'],
+        'alerts.execution_on' => ['boolean'],
         'alerts.execution_end_days' => ['integer', 'min:0', 'max:365'],
+        'alerts.validation_on' => ['boolean'],
+        'alerts.payment_on' => ['boolean'],
         'alerts.payment_late_days' => ['integer', 'min:0', 'max:365'],
+        'alerts.retention_on' => ['boolean'],
+        'alerts.retention_days' => ['integer', 'min:0', 'max:365'],
     ];
 
     public const LABELS = [
@@ -82,6 +99,12 @@ class SettingsService
         'numbering.digits' => 'nombre de chiffres',
         'documents.place' => 'lieu',
         'documents.warranty_months' => 'durée de garantie',
+        'alerts.deposit_days' => 'délai avant le dépôt',
+        'alerts.bond_expiry_days' => "délai avant l'expiration d'une caution",
+        'alerts.piece_expiry_days' => "délai avant l'expiration d'une pièce",
+        'alerts.execution_end_days' => "délai avant la fin d'exécution",
+        'alerts.payment_late_days' => 'délai de paiement',
+        'alerts.retention_days' => 'délai avant la restitution de la retenue',
     ];
 
     /** Tous les paramètres de la structure active. */
