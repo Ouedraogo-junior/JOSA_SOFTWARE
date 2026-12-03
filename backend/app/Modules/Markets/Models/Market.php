@@ -26,12 +26,15 @@ class Market extends Model
         'funding_source', 'file_price', 'budget', 'bond_amount', 'execution_days', 'deposit_deadline',
         'amounts_mode', 'additives', 'discount', 'completed_steps', 'current_step', 'status',
         'purchased_on', 'purchase_amount', 'purchase_file_id', 'technical_pieces', 'created_by',
+        'submitted_at', 'submission_place', 'receipt_file_id', 'dispatch_file_id', 'pieces_deadline',
     ];
 
     protected $casts = [
         'notice_date' => 'date:Y-m-d',
         'deposit_deadline' => 'datetime:Y-m-d H:i',
         'purchased_on' => 'date:Y-m-d',
+        'submitted_at' => 'datetime:Y-m-d H:i',
+        'pieces_deadline' => 'date:Y-m-d',
         'completed_steps' => 'array',
         'technical_pieces' => 'array',
         'file_price' => 'integer',
@@ -79,6 +82,26 @@ class Market extends Model
     public function purchaseFile(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class, 'purchase_file_id');
+    }
+
+    public function receiptFile(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'receipt_file_id');
+    }
+
+    public function dispatchFile(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'dispatch_file_id');
+    }
+
+    public function bids(): HasMany
+    {
+        return $this->hasMany(MarketBid::class)->orderByDesc('is_self')->orderBy('position')->orderBy('id');
+    }
+
+    public function adminPieces(): HasMany
+    {
+        return $this->hasMany(MarketAdminPiece::class);
     }
 
     public function creator(): BelongsTo

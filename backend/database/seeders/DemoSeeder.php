@@ -246,6 +246,24 @@ class DemoSeeder extends Seeder
             'market_id' => $pissy->id, 'bank_id' => $bank('Ecobank Burkina'), 'amount' => 100000, 'validity' => '90 jours',
             'status' => 'granted', 'expires_on' => $today->copy()->addDays(62),
         ]);
+
+        // Ouverture des plis du CMA Pissy (étape 5 en cours) : notre offre et trois concurrents.
+        $pissy->load('lots.items');
+        $lot = $pissy->lots->first();
+        $ours = $lot->totalHt();
+        $pissy->bids()->create(['market_lot_id' => $lot->id, 'is_self' => true, 'amount_read' => $ours, 'position' => 0]);
+        $competitors = Competitor::orderBy('id')->take(3)->get();
+        foreach ([[0.94, 0.95, 'Erreur de quantité corrigée'], [1.08, null, null], [1.15, null, 'Pièces administratives incomplètes']] as $i => [$ratio, $corrected, $note]) {
+            if ($c = $competitors->get($i)) {
+                $pissy->bids()->create([
+                    'market_lot_id' => $lot->id, 'competitor_id' => $c->id, 'position' => $i + 1,
+                    'amount_read' => (int) round($ours * $ratio, -3),
+                    'amount_corrected' => $corrected ? (int) round($ours * $corrected, -3) : null,
+                    'observations' => $note,
+                ]);
+            }
+        }
+        $pissy->update(['submitted_at' => $today->copy()->subDays(14)->setTime(9, 40), 'submission_place' => 'Secrétariat du CMA de Pissy']);
     }
 
     /** En-tête et pied de page JOSA, découpés dans le papier à en-tête fourni par le client. */

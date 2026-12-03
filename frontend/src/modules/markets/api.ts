@@ -117,6 +117,31 @@ export interface MarketDetail extends MarketSummary {
   files: { id: number; step: string; label: string | null; file: StoredFile }[]
   steps: StepState[]
   can_delete: boolean
+  submitted_at: string | null
+  submission_place: string | null
+  receipt_file_id: number | null
+  receipt_file: StoredFile | null
+  dispatch_file_id: number | null
+  dispatch_file: StoredFile | null
+  pieces_deadline: string | null
+  bids: Bid[]
+  admin_pieces: {
+    type: { id: number; code: string; name: string }
+    company_status: 'valide' | 'expire_bientot' | 'expiree' | 'manquante' | 'sans_expiration'
+    file: StoredFile | null
+    provided_at: string | null
+  }[]
+  competitor_history: Record<string, { markets: number; average_gap: number | null }>
+}
+
+export interface Bid {
+  id?: number
+  market_lot_id: number
+  is_self: boolean
+  amount_read: number | null
+  amount_corrected: number | null
+  observations: string | null
+  competitor: { id: number; name: string } | null
 }
 
 export const STATUS_TONE: Record<string, string> = {

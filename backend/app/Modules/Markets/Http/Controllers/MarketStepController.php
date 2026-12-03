@@ -42,6 +42,7 @@ class MarketStepController extends Controller
                 'caution' => $this->bond($request, $market, $complete),
                 'financiere' => $this->financial($request, $market, $complete),
                 'technique' => $this->technical($request, $market, $complete),
+                'soumission' => $this->submission($request, $market, $complete),
             };
             if ($complete) {
                 $market->complete($step);
@@ -172,6 +173,27 @@ class MarketStepController extends Controller
         if ($complete && ! $market->technical_pieces) {
             throw ValidationException::withMessages(['technical_pieces' => "Cochez au moins une pièce de l'offre technique."]);
         }
+    }
+
+    /**
+     * Étape 5 : date et heure de dépôt, lieu, accusé de réception, bordereau d'envoi
+     * (préparé par la secrétaire et joint), délai pour fournir les pièces administratives.
+     * Le tableau des soumissionnaires s'enregistre par lot (/bids) ; il se complète après l'ouverture des plis.
+     */
+    private function submission(Request $request, Market $market, bool $complete): void
+    {
+        $data = $request->validate([
+            'submitted_at' => [$complete ? 'required' : 'nullable', 'date'],
+            'submission_place' => ['nullable', 'string', 'max:255'],
+            'receipt_file_id' => ['nullable', $this->fileRule()],
+            'dispatch_file_id' => ['nullable', $this->fileRule()],
+            'pieces_deadline' => ['nullable', 'date'],
+        ], ['submitted_at.required' => "Indiquez la date et l'heure de dépôt de l'offre."], [
+            'submitted_at' => 'date de dépôt', 'submission_place' => 'lieu de dépôt', 'receipt_file_id' => 'accusé de réception',
+            'dispatch_file_id' => "bordereau d'envoi", 'pieces_deadline' => 'délai des pièces administratives',
+        ]);
+
+        $market->fill($data);
     }
 
     private function fileRule(): Exists

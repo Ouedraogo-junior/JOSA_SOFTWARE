@@ -21,7 +21,7 @@ class MarketSteps
         ['key' => 'caution', 'title' => 'Demande de caution', 'blocking' => false, 'admin' => false, 'part' => null],
         ['key' => 'financiere', 'title' => 'Offre financière', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'technique', 'title' => 'Offre technique', 'blocking' => true, 'admin' => false, 'part' => null],
-        ['key' => 'soumission', 'title' => 'Soumission', 'blocking' => true, 'admin' => false, 'part' => 6],
+        ['key' => 'soumission', 'title' => 'Soumission', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'resultat', 'title' => 'Résultat', 'blocking' => true, 'admin' => false, 'part' => 7],
         ['key' => 'contrat', 'title' => 'Contrat et OS', 'blocking' => true, 'admin' => false, 'part' => 7],
         ['key' => 'enregistrement', 'title' => 'Enregistrement', 'blocking' => true, 'admin' => false, 'part' => 7],

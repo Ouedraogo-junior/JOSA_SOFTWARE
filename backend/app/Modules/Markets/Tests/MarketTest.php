@@ -247,8 +247,8 @@ class MarketTest extends TestCase
             ->assertJsonPath('current_step', 'soumission')
             ->assertJsonPath('status', 'soumis');
 
-        // La soumission arrive dans une partie suivante.
-        $this->step($m, 'soumission', [], true)->assertStatus(409);
+        // Le résultat arrive dans une partie suivante.
+        $this->step($m, 'resultat', [], true)->assertStatus(409);
     }
 
     public function test_offre_financiere_lots_articles_et_montants(): void

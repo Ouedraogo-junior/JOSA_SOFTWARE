@@ -4,6 +4,7 @@ namespace App\Modules\Markets\Services;
 
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBond;
+use App\Modules\Settings\Models\AdminPieceType;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Support\Carbon;
 
@@ -14,7 +15,7 @@ class MarketAlerts
 
     public function all(): array
     {
-        return [...$this->deposits(), ...$this->bonds()];
+        return [...$this->deposits(), ...$this->bonds(), ...$this->piecesToProvide()];
     }
 
     private function deposits(): array
@@ -48,6 +49,45 @@ class MarketAlerts
                     'link' => "/marches/public/{$m->id}",
                 ];
             })->all();
+    }
+
+    /**
+     * Après la soumission, les pièces administratives demandées par l'autorité :
+     * rappel tant qu'elles ne sont pas toutes remises (cahier des charges v0.2).
+     */
+    private function piecesToProvide(): array
+    {
+        if (! $this->settings->get('alerts.piece_on')) {
+            return [];
+        }
+        $required = AdminPieceType::where('active', true)->pluck('id');
+        if ($required->isEmpty()) {
+            return [];
+        }
+
+        return Market::with(['authority:id,name,acronym', 'adminPieces'])
+            ->whereNotNull('pieces_deadline')
+            ->whereIn('status', ['soumis', 'resultat_attendu'])
+            ->get()
+            ->map(function (Market $m) use ($required) {
+                $provided = $m->adminPieces->whereNotNull('provided_at')->pluck('admin_piece_type_id');
+                $missing = $required->diff($provided)->count();
+                if ($missing === 0) {
+                    return null;
+                }
+                $left = (int) Carbon::today()->diffInDays($m->pieces_deadline, false);
+                $who = $m->authority->acronym ?: $m->authority->name;
+
+                return [
+                    'key' => "markets.pieces.{$m->id}",
+                    'icon' => 'idCard',
+                    'tone' => $left < 0 ? 'red' : ($left <= 1 ? 'orange' : 'amber'),
+                    'title' => "{$missing} pièce(s) administrative(s) à fournir — {$who}",
+                    'subtitle' => $left < 0 ? 'Délai dépassé le '.$m->pieces_deadline->format('d/m/Y')
+                        : ($left === 0 ? "À remettre aujourd'hui" : 'À remettre avant le '.$m->pieces_deadline->format('d/m/Y')),
+                    'link' => "/marches/public/{$m->id}/soumission",
+                ];
+            })->filter()->values()->all();
     }
 
     private function bonds(): array

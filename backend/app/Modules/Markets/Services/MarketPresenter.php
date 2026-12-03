@@ -2,11 +2,14 @@
 
 namespace App\Modules\Markets\Services;
 
+use App\Modules\Administrative\Services\AdminPieceOverview;
 use App\Modules\Core\Support\CurrentStructure;
 use App\Modules\Markets\Models\Market;
+use App\Modules\Markets\Models\MarketBid;
 use App\Modules\Markets\Models\MarketItem;
 use App\Modules\Markets\Models\MarketLot;
 use App\Modules\Markets\Support\MarketSteps;
+use Illuminate\Support\Facades\DB;
 
 /** Ce que l'API renvoie pour un marché : version courte (liste) ou complète (fiche). */
 class MarketPresenter
@@ -16,6 +19,7 @@ class MarketPresenter
     public const DETAIL_WITH = [
         'authority', 'procedureType:id,name', 'lots.items', 'purchaseFile', 'files.file',
         'bond.bank:id,name', 'bond.salutation:id,name', 'bond.file', 'bond.specsFile', 'bond.templateFile', 'bond.noticeFile',
+        'receiptFile', 'dispatchFile', 'bids.competitor:id,name', 'adminPieces',
     ];
 
     public function __construct(private CurrentStructure $current) {}
@@ -45,6 +49,48 @@ class MarketPresenter
             'budget' => $m->budget,
             'created_at' => $m->created_at?->toIso8601String(),
         ];
+    }
+
+    /** Les pièces exigées, leur état dans le dossier de la structure et leur remise à l'autorité. */
+    private function adminPieces(Market $m): array
+    {
+        $provided = $m->adminPieces->keyBy('admin_piece_type_id');
+
+        return collect(app(AdminPieceOverview::class)->rows())->map(fn ($row) => [
+            'type' => $row['type'],
+            'company_status' => $row['status'],
+            'file' => $row['piece']['file'] ?? null,
+            'provided_at' => $provided->get($row['type']['id'])?->provided_at?->toDateString(),
+        ])->all();
+    }
+
+    /**
+     * Historique des concurrents de ce marché sur les autres marchés :
+     * nombre de rencontres et écart moyen de leur offre par rapport à la nôtre (même lot).
+     */
+    private function competitorHistory(Market $m): array
+    {
+        $ids = $m->bids->pluck('competitor_id')->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        $rows = DB::table('market_bids as b')
+            ->join('market_bids as s', fn ($j) => $j->on('s.market_lot_id', '=', 'b.market_lot_id')->where('s.is_self', true))
+            ->whereIn('b.competitor_id', $ids)
+            ->where('b.market_id', '!=', $m->id)
+            ->get(['b.competitor_id', 'b.market_id', DB::raw('coalesce(b.amount_corrected, b.amount_read) as theirs'),
+                DB::raw('coalesce(s.amount_corrected, s.amount_read) as ours')]);
+
+        return $ids->mapWithKeys(function ($id) use ($rows) {
+            $mine = $rows->where('competitor_id', $id);
+            $gaps = $mine->filter(fn ($r) => $r->theirs && $r->ours)->map(fn ($r) => ($r->theirs / $r->ours - 1) * 100);
+
+            return [$id => [
+                'markets' => $mine->pluck('market_id')->unique()->count(),
+                'average_gap' => $gaps->isEmpty() ? null : round($gaps->avg(), 1),
+            ]];
+        })->all();
     }
 
     public function detail(Market $m): array
@@ -81,6 +127,17 @@ class MarketPresenter
             'bond' => $bond ? $bond->toArray() : null,
             'files' => $m->files->map(fn ($f) => ['id' => $f->id, 'step' => $f->step, 'label' => $f->label, 'file' => $f->file])->values(),
             'steps' => MarketSteps::states($m, $isAdmin),
+            'submitted_at' => $m->submitted_at?->format('Y-m-d H:i'),
+            'submission_place' => $m->submission_place,
+            'receipt_file_id' => $m->receipt_file_id,
+            'receipt_file' => $m->receiptFile,
+            'dispatch_file_id' => $m->dispatch_file_id,
+            'dispatch_file' => $m->dispatchFile,
+            'pieces_deadline' => $m->pieces_deadline?->toDateString(),
+            'bids' => $m->bids->map(fn (MarketBid $b) => $b->only(['id', 'market_lot_id', 'is_self', 'amount_read', 'amount_corrected', 'observations'])
+                + ['competitor' => $b->competitor?->only(['id', 'name'])])->values(),
+            'admin_pieces' => $this->adminPieces($m),
+            'competitor_history' => $this->competitorHistory($m),
             'can_delete' => $isAdmin,
         ];
     }

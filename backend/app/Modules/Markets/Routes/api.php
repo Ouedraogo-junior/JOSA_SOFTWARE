@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Markets\Http\Controllers\MarketAdminPieceController;
+use App\Modules\Markets\Http\Controllers\MarketBidController;
 use App\Modules\Markets\Http\Controllers\MarketController;
 use App\Modules\Markets\Http\Controllers\MarketFileController;
 use App\Modules\Markets\Http\Controllers\MarketLotController;
@@ -15,3 +17,5 @@ Route::put('/markets/{id}/lots/{lot}', [MarketLotController::class, 'update']);
 Route::delete('/markets/{id}/lots/{lot}', [MarketLotController::class, 'destroy']);
 Route::post('/markets/{id}/files', [MarketFileController::class, 'store']);
 Route::delete('/markets/{id}/files/{file}', [MarketFileController::class, 'destroy']);
+Route::put('/markets/{id}/bids/{lot}', [MarketBidController::class, 'update']);
+Route::put('/markets/{id}/admin-pieces', [MarketAdminPieceController::class, 'update']);

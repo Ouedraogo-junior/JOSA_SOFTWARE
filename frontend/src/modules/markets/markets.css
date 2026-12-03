@@ -907,3 +907,262 @@
   color: var(--ink-3);
   font-style: italic;
 }
+
+/* ----- Étape 5 : tableau des soumissionnaires ----- */
+.bids-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bids-head .subhead {
+  margin: 0;
+}
+
+.bids {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Téléphone : chaque soumissionnaire est une carte. */
+.bid-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.bid-row label {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  min-width: 0;
+}
+
+.bid-row label:first-child,
+.bid-row label:nth-child(4) {
+  grid-column: 1 / -1;
+}
+
+.bid-row input {
+  min-height: 40px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+}
+
+.bid-row label:nth-child(2) input,
+.bid-row label:nth-child(3) input {
+  text-align: right;
+}
+
+.bid-row b {
+  font-size: 14px;
+  color: var(--ink);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bid-row.is-self {
+  background: var(--accent-soft);
+  border-color: #f6c99a;
+}
+
+.bid-row > button {
+  justify-self: end;
+  grid-column: 1 / -1;
+}
+
+.bid-head {
+  display: none;
+}
+
+.bids-empty {
+  margin: 4px 2px;
+}
+
+/* Ordinateur : une ligne par soumissionnaire, comme le tableau de la maquette. */
+@media (min-width: 900px) {
+  .bids {
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .bid-row {
+    grid-template-columns: minmax(180px, 1.6fr) 1fr 1fr 1.4fr 40px;
+    align-items: center;
+    padding: 5px 8px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .bid-row:last-child {
+    border-bottom: 0;
+  }
+  .bid-row label > span {
+    display: none;
+  }
+  .bid-row label:first-child,
+  .bid-row label:nth-child(4) {
+    grid-column: auto;
+  }
+  .bid-row > button {
+    grid-column: auto;
+  }
+  .bid-head {
+    display: grid;
+    background: var(--bg);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+    padding: 9px 8px;
+  }
+}
+
+/* Pièces à fournir */
+.pieces-deadline {
+  max-width: 280px;
+  margin-bottom: 10px;
+}
+
+.provide-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.provide-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.provide-list li.is-provided {
+  background: var(--green-soft);
+  border-color: #bfe3cc;
+}
+
+.provide-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.provide-at {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.provide-at input {
+  min-height: 36px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.provide-at .ok {
+  color: var(--green);
+  width: 18px;
+  height: 18px;
+}
+
+/* Analyse, classement, simulation */
+.analysis-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.ranking {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.ranking li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ranking .rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  flex: none;
+}
+
+.ranking li.is-self .rank {
+  background: var(--accent);
+  color: #fff;
+}
+
+.rank-name {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.rank-name b {
+  font-size: 13px;
+}
+
+.simulation {
+  margin: 12px 0;
+}
+
+.sim-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.known-line {
+  display: grid;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sum > div > :last-child {
+  white-space: nowrap;
+  text-align: right;
+}

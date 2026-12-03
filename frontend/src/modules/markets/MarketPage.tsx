@@ -15,6 +15,7 @@ import { BondStep } from './steps/BondStep'
 import { LockPane, SideCard } from './steps/common'
 import { FinancialStep } from './steps/FinancialStep'
 import { PurchaseStep } from './steps/PurchaseStep'
+import { SubmissionStep } from './steps/SubmissionStep'
 import { TechnicalStep } from './steps/TechnicalStep'
 import './markets.css'
 
@@ -148,7 +149,7 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
   if (!step.available) {
     return (
       <LockPane icon="info" title={`L'étape « ${step.title} » arrive avec la partie ${step.part}`} action={goCurrent}>
-        Les étapes 1 à 4 sont prêtes. Celle-ci sera livrée dans une prochaine partie du développement.
+        Les étapes 1 à 5 sont prêtes. Celle-ci sera livrée dans une prochaine partie du développement.
       </LockPane>
     )
   }
@@ -158,6 +159,7 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
     case 'caution': return <BondStep market={m} />
     case 'financiere': return <FinancialStep market={m} />
     case 'technique': return <TechnicalStep market={m} />
+    case 'soumission': return <SubmissionStep market={m} />
     default: return null
   }
 }

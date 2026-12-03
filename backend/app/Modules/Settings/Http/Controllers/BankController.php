@@ -21,7 +21,9 @@ class BankController extends SimpleListController
         $data = $request->validate(['name' => ['required', 'string', 'max:150']], [], ['name' => 'nom de la banque']);
         $name = trim(preg_replace('/\s+/', ' ', $data['name']));
 
-        $bank = Bank::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+        // Comparaison en PHP : lower() de SQLite ignore les lettres accentuées.
+        $key = mb_strtolower($name);
+        $bank = Bank::query()->get()->first(fn (Bank $b) => mb_strtolower($b->name) === $key);
         if ($bank) {
             $bank->update(['active' => true]);
         } else {
