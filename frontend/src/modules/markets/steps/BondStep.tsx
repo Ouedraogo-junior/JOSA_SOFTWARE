@@ -77,10 +77,11 @@ export function BondStep({ market: m }: { market: MarketDetail }) {
         </div>
         <div className="card-b">
           {error && <div className="alert alert-error" role="alert">{error}</div>}
+          <FormFields fields={request.slice(0, 1)} values={values} errors={errors} onChange={set} />
           {addingBank && (
             <QuickBank onCancel={() => setAddingBank(false)} onAdded={(id) => { setAddingBank(false); set('bank_id', id) }} />
           )}
-          <FormFields fields={request} values={values} errors={errors} onChange={set} />
+          <FormFields fields={request.slice(1)} values={values} errors={errors} onChange={set} />
 
           <hr className="sep" />
           <h4 className="subhead">Pièces à joindre à la demande</h4>

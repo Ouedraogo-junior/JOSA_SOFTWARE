@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { errorMessage } from '../../../shared/api/client'
 import { fieldErrors, useList } from '../../../shared/api/resources'
 import { enLettres } from '../../../shared/lib/enLettres'
@@ -44,7 +44,20 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
   const [sel, setSel] = useState(0)
   const [dirty, setDirty] = useState<Set<number>>(new Set())
   const [letter, setLetter] = useState<Values>({ additives: m.additives, discount: m.discount })
-  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [expanded, setExpanded] = useState<number | null>(null)
+  const focusRow = useRef<number | null>(null)
+  const area = useRef<HTMLDivElement>(null)
+
+  // Nouvelle ligne : le curseur va dans sa désignation (tableau sur ordinateur, carte ouverte sur téléphone).
+  useEffect(() => {
+    if (focusRow.current === null) return
+    const inputs = area.current?.querySelectorAll<HTMLInputElement>(`[data-designation="${focusRow.current}"]`) ?? []
+    const visible = Array.from(inputs).find((el) => el.offsetParent !== null)
+    visible?.focus()
+    visible?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    focusRow.current = null
+  })
   const [picking, setPicking] = useState(false)
   const [lotError, setLotError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -60,6 +73,13 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
     setLots((all) => all.map((l) => (l.id === lot.id ? fn(l) : l)))
     setDirty((d) => new Set(d).add(lot.id))
     setLotError(null)
+  }
+  /** « Ligne libre » de la maquette : une ligne vide s'ajoute au tableau. */
+  const addBlank = () => {
+    const index = lot.items.length
+    change((l) => ({ ...l, items: [...l.items, { ...EMPTY_ITEM, designation: '', origin: 'Burkina Faso', unit: 'Unité', delivery_time: '30 jours' }] }))
+    setExpanded(index)
+    focusRow.current = index
   }
   const setItem = (index: number, patch: Partial<MarketItem>) =>
     change((l) => ({ ...l, items: l.items.map((it, i) => (i === index ? { ...it, ...patch } : it)) }))
@@ -162,6 +182,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
             </div>
           </div>
 
+          <div ref={area}>
           {lot.items.length === 0 ? (
             <div className="empty card"><p>Aucun article dans ce lot. Ajoutez-les depuis le catalogue ou en ligne libre.</p></div>
           ) : (
@@ -186,7 +207,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
                     {lot.items.map((it, i) => (
                       <tr key={it.id ?? `new-${i}`}>
                         <td className="rowno">{i + 1}</td>
-                        <td><input aria-label={`Désignation ligne ${i + 1}`} value={it.designation} onChange={(e) => setItem(i, { designation: e.target.value })} /></td>
+                        <td><input data-designation={i} aria-label={`Désignation ligne ${i + 1}`} placeholder="Désignation" value={it.designation} onChange={(e) => setItem(i, { designation: e.target.value })} /></td>
                         <td><input aria-label={`Origine ligne ${i + 1}`} value={it.origin ?? ''} onChange={(e) => setItem(i, { origin: e.target.value })} /></td>
                         <td><input aria-label={`Conditionnement ligne ${i + 1}`} value={it.unit ?? ''} onChange={(e) => setItem(i, { unit: e.target.value })} /></td>
                         <td><input aria-label={`Quantité ligne ${i + 1}`} className="num" inputMode="decimal" value={it.quantity}
@@ -196,7 +217,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
                         <td><input aria-label={`Délai ligne ${i + 1}`} value={it.delivery_time ?? ''} onChange={(e) => setItem(i, { delivery_time: e.target.value })} /></td>
                         <td className="num mono nowrap">{num(lineTotal(it))}</td>
                         <td className="nowrap">
-                          <button type="button" className="btn btn-ghost icon-btn" title="Détails (lieu, spécifications)" onClick={() => setEditing(i)}>
+                          <button type="button" className="btn btn-ghost icon-btn" title="Détails (lieu, délais, spécifications)" onClick={() => setEditing(i)}>
                             <Icon name="edit" />
                           </button>
                           <button type="button" className="btn btn-ghost icon-btn" title="Retirer la ligne"
@@ -210,27 +231,49 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
                 </table>
               </div>
 
-              {/* Téléphone : une carte par article, modifiée dans un panneau */}
+              {/* Téléphone : une carte par article, qui s'ouvre sur place pour la modifier */}
               <ul className="item-cards">
                 {lot.items.map((it, i) => (
-                  <li key={it.id ?? `new-${i}`}>
-                    <button type="button" className="item-card" onClick={() => setEditing(i)}>
+                  <li key={it.id ?? `new-${i}`} className={expanded === i ? 'is-open' : undefined}>
+                    <button type="button" className="item-card" aria-expanded={expanded === i} onClick={() => setExpanded(expanded === i ? null : i)}>
                       <span className="row-main">
-                        <b>{i + 1}. {it.designation}</b>
+                        <b>{i + 1}. {it.designation || <span className="muted">Nouvel article</span>}</b>
                         <span className="muted small">{num(Number(it.quantity))} × {fcfa(it.unit_price)}{it.unit ? ` · ${it.unit}` : ''}</span>
                         {it.delivery_time && <span className="muted tiny">Délai : {it.delivery_time}</span>}
                       </span>
                       <span className="row-aside"><b className="mono">{num(lineTotal(it))}</b></span>
                     </button>
+                    {expanded === i && (
+                      <div className="item-inline">
+                        <label className="wide">Désignation
+                          <input data-designation={i} value={it.designation} placeholder="Désignation" onChange={(e) => setItem(i, { designation: e.target.value })} />
+                        </label>
+                        <label>Origine<input value={it.origin ?? ''} onChange={(e) => setItem(i, { origin: e.target.value })} /></label>
+                        <label>Conditionnement<input value={it.unit ?? ''} onChange={(e) => setItem(i, { unit: e.target.value })} /></label>
+                        <label>Quantité<input inputMode="decimal" value={it.quantity}
+                          onChange={(e) => setItem(i, { quantity: e.target.value.replace(',', '.') as unknown as number })} /></label>
+                        <label>Prix unitaire HT<input inputMode="numeric" value={num(it.unit_price)}
+                          onChange={(e) => setItem(i, { unit_price: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></label>
+                        <label className="wide">Délai de livraison<input value={it.delivery_time ?? ''} onChange={(e) => setItem(i, { delivery_time: e.target.value })} /></label>
+                        <div className="item-inline-actions wide">
+                          <button type="button" className="btn btn-sm" onClick={() => setEditing(i)}><Icon name="edit" /> Détails</button>
+                          <button type="button" className="btn btn-sm btn-ghost btn-danger-text" onClick={() => {
+                            change((l) => ({ ...l, items: l.items.filter((_, k) => k !== i) }))
+                            setExpanded(null)
+                          }}><Icon name="trash" /> Retirer</button>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
             </>
           )}
+          </div>
 
           <div className="items-actions">
             <button type="button" className="btn" onClick={() => setPicking(true)}><Icon name="box" /> Ajouter depuis le catalogue</button>
-            <button type="button" className="btn" onClick={() => setEditing('new')}><Icon name="plus" /> Ligne libre</button>
+            <button type="button" className="btn" onClick={addBlank}><Icon name="plus" /> Ligne libre</button>
             {dirty.size > 0 && <span className="dirty-note">Modifications non enregistrées</span>}
           </div>
 
@@ -288,16 +331,16 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
 
       {editing !== null && (
         <ItemSheet
-          item={editing === 'new' ? null : lot.items[editing]}
+          item={lot.items[editing]}
           onClose={() => setEditing(null)}
           onSave={(item) => {
-            if (editing === 'new') change((l) => ({ ...l, items: [...l.items, item] }))
-            else setItem(editing, item)
+            setItem(editing, item)
             setEditing(null)
           }}
-          onRemove={editing === 'new' ? undefined : () => {
+          onRemove={() => {
             change((l) => ({ ...l, items: l.items.filter((_, k) => k !== editing) }))
             setEditing(null)
+            setExpanded(null)
           }} />
       )}
       {picking && (

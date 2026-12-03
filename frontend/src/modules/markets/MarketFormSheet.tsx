@@ -54,6 +54,8 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
     ...(market ? [] : [{ name: 'lots_count', label: 'Nombre de lots', type: 'number' as const, hint: 'Modifiable ensuite.' }]),
   ]
 
+  const change = (n: string, v: unknown) => { setValues((x) => ({ ...x, [n]: v })); setErrors((x) => ({ ...x, [n]: '' })) }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
@@ -99,19 +101,20 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
           Renseignez la fiche telle qu'elle figure dans l'avis. Les lots et les articles seront saisis à l'étape « Offre financière ».
         </p>
       )}
-      {newAuthority && (
-        <NewAuthority
-          onCancel={() => setNewAuthority(false)}
-          onCreated={(id) => {
-            setNewAuthority(false)
-            setValues((v) => ({ ...v, contracting_authority_id: id }))
-            setErrors((x) => ({ ...x, contracting_authority_id: '' }))
-          }} />
-      )}
       <form id="market-form" onSubmit={submit} noValidate>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
-        <FormFields fields={fields} values={values} errors={errors}
-          onChange={(n, v) => { setValues((x) => ({ ...x, [n]: v })); setErrors((x) => ({ ...x, [n]: '' })) }} />
+        <FormFields fields={fields.slice(0, 2)} values={values} errors={errors} onChange={change} />
+        {/* La nouvelle autorité se saisit juste sous son champ. */}
+        {newAuthority && (
+          <NewAuthority
+            onCancel={() => setNewAuthority(false)}
+            onCreated={(id) => {
+              setNewAuthority(false)
+              setValues((v) => ({ ...v, contracting_authority_id: id }))
+              setErrors((x) => ({ ...x, contracting_authority_id: '' }))
+            }} />
+        )}
+        <FormFields fields={fields.slice(2)} values={values} errors={errors} onChange={change} />
       </form>
     </Sheet>
   )

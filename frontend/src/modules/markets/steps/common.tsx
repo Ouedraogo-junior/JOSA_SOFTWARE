@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from '../../../shared/ui/Icon'
-import { docUrl } from '../../documents/api'
+import { docSearch } from '../../documents/api'
 
 /** Carte latérale de la maquette (titre + contenu). */
 export function SideCard({ title, children }: { title: string; children: ReactNode }) {
@@ -64,7 +64,7 @@ export function DocButtons({ marketId, docs }: { marketId: number; docs: [string
   return (
     <div className="doclist">
       {docs.map(([title, sub, type, params]) => (
-        <Link key={`${type}-${title}`} to={docUrl(marketId, type, params)} className="docbtn">
+        <Link key={`${type}-${title}`} to={{ search: docSearch(type, params) }} className="docbtn" data-market={marketId}>
           <span className="ic"><Icon name="doc" /></span>
           <span><b>{title}</b><span>{sub}</span></span>
         </Link>

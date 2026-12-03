@@ -854,3 +854,56 @@
     grid-template-columns: minmax(0, 1fr) 330px;
   }
 }
+
+/* Téléphone : article ouvert sur place */
+.item-cards li.is-open .item-card {
+  border-color: var(--brand-3);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.item-inline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--brand-3);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: #fff;
+}
+
+.item-inline label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  min-width: 0;
+}
+
+.item-inline .wide {
+  grid-column: 1 / -1;
+}
+
+.item-inline input {
+  min-height: 42px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.item-inline-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.items-table input::placeholder {
+  color: var(--ink-3);
+  font-style: italic;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, errorMessage } from '../../shared/api/client'
 import { useList } from '../../shared/api/resources'
 import { fcfa, frDate } from '../../shared/lib/format'
@@ -8,6 +8,7 @@ import { useToast } from '../../shared/ui/Toast'
 import { STATUS, type Expense } from '../expenses/api'
 import { ExpenseFormSheet } from '../expenses/ExpenseSheets'
 import { STATUS_TONE, useMarket, type MarketDetail, type StepKey, type StepState } from './api'
+import { DocumentWindow } from '../documents/DocumentWindow'
 import { MarketDocuments } from '../documents/MarketDocuments'
 import { MarketFormSheet } from './MarketFormSheet'
 import { BondStep } from './steps/BondStep'
@@ -28,6 +29,8 @@ type Tab = (typeof TABS)[number]
 export function MarketPage() {
   const { id, section } = useParams()
   const query = useMarket(id)
+  const [search] = useSearchParams()
+  const openDoc = search.get('doc')
   const [addingExpense, setAddingExpense] = useState(false)
 
   if (query.isLoading) return <div className="resource-loading"><div className="spinner" /></div>
@@ -68,11 +71,10 @@ export function MarketPage() {
       </div>
 
       <div className="tabs" role="tablist">
-        <NavLink to={base} className="tab" role="tab" aria-selected={tab === 'suivi'} end={false}
-          onClick={(e) => { if (tab === 'suivi') e.preventDefault() }}>Suivi des étapes</NavLink>
-        <NavLink to={`${base}/fiche`} className="tab" role="tab" aria-selected={tab === 'fiche'}>Fiche du marché</NavLink>
-        <NavLink to={`${base}/depenses`} className="tab" role="tab" aria-selected={tab === 'depenses'}>Dépenses</NavLink>
-        <NavLink to={`${base}/documents`} className="tab" role="tab" aria-selected={tab === 'documents'}>Documents</NavLink>
+        {([['suivi', base, 'Suivi des étapes'], ['fiche', `${base}/fiche`, 'Fiche du marché'], ['depenses', `${base}/depenses`, 'Dépenses'],
+          ['documents', `${base}/documents`, 'Documents']] as const).map(([key, to, label]) => (
+          <Link key={key} to={to} role="tab" aria-selected={tab === key} className={`tab${tab === key ? ' active' : ''}`}>{label}</Link>
+        ))}
       </div>
 
       {tab === 'suivi' && step && (
@@ -85,6 +87,7 @@ export function MarketPage() {
       {tab === 'depenses' && <ExpensesTab market={m} onAdd={() => setAddingExpense(true)} />}
       {tab === 'documents' && <MarketDocuments market={m} />}
 
+      {openDoc && <DocumentWindow key={openDoc} marketId={m.id} type={openDoc} />}
       {addingExpense && <ExpenseFormSheet expense={null} subject={`market:${m.id}`} onClose={() => setAddingExpense(false)} />}
     </div>
   )

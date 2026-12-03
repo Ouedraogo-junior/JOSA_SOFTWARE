@@ -1,23 +1,161 @@
 /* Documents sur papier à en-tête : aperçu à l'écran et impression A4 (« Enregistrer au format PDF »). */
 
-/* ----- Barre d'outils ----- */
-.doc-toolbar {
+/* ----- Fenêtre de document (maquette : modal « xl ») ----- */
+body.doc-open {
+  overflow: hidden;
+}
+
+.docwin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(11, 28, 58, 0.55);
   display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.docwin {
+  width: min(1120px, 100%);
+  height: min(94dvh, 100%);
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Agrandie : tout l'écran. */
+.docwin.is-full {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.docwin-backdrop:has(.docwin.is-full) {
+  padding: 0;
+}
+
+.docwin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  padding: 10px 14px 10px 18px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
 }
 
-.doc-toolbar-head h1 {
-  font-size: 19px;
-  margin-top: 6px;
+.docwin-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.doc-toolbar-head p {
-  margin: 2px 0 0;
+.docwin-title > .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--accent-2);
+  flex: none;
 }
 
-.icon.flip {
-  transform: rotate(180deg);
+.docwin-title h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.docwin-title p {
+  margin: 1px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.docwin-title > div {
+  min-width: 0;
+}
+
+.docwin-head-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.docwin-bar {
+  display: grid;
+  gap: 10px;
+  padding: 10px 18px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+}
+
+/* Les feuilles défilent ici, sous l'en-tête de la fenêtre : rien ne les masque. */
+.docwin-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #e9edf3;
+  padding: 18px 16px 28px;
+}
+
+.zoom {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  overflow: hidden;
+  height: 40px;
+}
+
+.zoom button {
+  border: 0;
+  background: #fff;
+  min-width: 38px;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.zoom button + button {
+  border-left: 1px solid var(--line-2);
+}
+
+.zoom .zoom-value {
+  min-width: 70px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Téléphone : toute la fenêtre défile ; seule la ligne du titre reste en haut. */
+@media (max-width: 640px) {
+  .docwin-backdrop {
+    padding: 0;
+  }
+  .docwin {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    display: block;
+    overflow-y: auto;
+  }
+  .docwin-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff;
+  }
+  .docwin-bar {
+    max-height: none;
+    overflow: visible;
+  }
+  .docwin-stage {
+    overflow: visible;
+    padding: 10px 8px 20px;
+  }
 }
 
 .doc-controls,
@@ -75,9 +213,13 @@
   justify-content: center;
 }
 
+.papers .paper {
+  width: 210mm;
+}
+
 .paper {
-  width: min(210mm, 100%);
-  min-height: min(297mm, 140vw);
+  width: 210mm;
+  min-height: 297mm;
   background: #fff;
   box-shadow: 0 2px 14px rgba(16, 34, 64, 0.14);
   border-radius: 2px;
@@ -351,7 +493,7 @@
   flex-wrap: wrap;
   gap: 6px;
   position: sticky;
-  top: var(--topbar-h);
+  top: -18px;
   z-index: 5;
   background: #fff;
   padding: 6px 0;
@@ -395,15 +537,6 @@
   margin: 4px 0 0;
 }
 
-@media (min-width: 900px) {
-  .doc-toolbar {
-    position: sticky;
-    top: 62px;
-    z-index: 6;
-    background: var(--bg);
-    padding: 8px 0 12px;
-  }
-}
 
 /* ----- Impression : seulement les feuilles, en-tête et pied de page sur chaque page ----- */
 @page {
@@ -415,6 +548,28 @@
   html,
   body {
     background: #fff !important;
+    overflow: visible !important;
+  }
+  /* L'application derrière la fenêtre n'est pas imprimée. */
+  body.doc-open > #root {
+    display: none !important;
+  }
+  .docwin-backdrop,
+  .docwin,
+  .docwin-stage {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .papers {
+    zoom: 1 !important;
   }
   .sidebar,
   .topbar,
@@ -569,13 +724,3 @@
   gap: 10px;
 }
 
-/* En modification, la barre de mise en forme reste visible en haut de l'écran. */
-.docpage.is-editing .doc-toolbar {
-  position: static;
-}
-
-@media (min-width: 1024px) {
-  .editor-toolbar {
-    top: 62px;
-  }
-}

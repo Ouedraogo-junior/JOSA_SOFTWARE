@@ -95,8 +95,16 @@ export function useFieldCatalog() {
   })
 }
 
-/** Lien vers l'aperçu d'un document d'un marché. */
-export const docUrl = (marketId: number, type: string, params: Record<string, string | number | undefined> = {}) => {
-  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))
-  return `/marches/public/${marketId}/document/${type}${q.toString() ? `?${q}` : ''}`
+/** Paramètres d'adresse qui ouvrent la fenêtre d'un document : « ?doc=bpf&lot=3 ». */
+export const docSearch = (type: string, params: Record<string, string | number | undefined> = {}) => {
+  const q = new URLSearchParams([['doc', type], ...Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)] as [string, string])])
+  return `?${q}`
 }
+
+/** Lien vers un document depuis l'extérieur du marché : onglet Documents + fenêtre ouverte. */
+export const docUrl = (marketId: number, type: string, params: Record<string, string | number | undefined> = {}) =>
+  `/marches/public/${marketId}/documents${docSearch(type, params)}`
+
+/** Paramètres de la fenêtre, retirés à sa fermeture. */
+export const DOC_PARAMS = ['doc', 'lot', 'staff', 'date']
