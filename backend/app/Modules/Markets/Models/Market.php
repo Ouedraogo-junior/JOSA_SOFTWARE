@@ -27,6 +27,10 @@ class Market extends Model
         'amounts_mode', 'additives', 'discount', 'completed_steps', 'current_step', 'status',
         'purchased_on', 'purchase_amount', 'purchase_file_id', 'technical_pieces', 'created_by',
         'submitted_at', 'submission_place', 'receipt_file_id', 'dispatch_file_id', 'pieces_deadline',
+        'result_remarks', 'appeal_arguments', 'appeal_date', 'appeal_status', 'appeal_file_id', 'proforma_number', 'proforma_date',
+        'contract_received_on', 'contract_sent_on', 'contract_returned_on', 'service_order_on', 'contract_file_id', 'service_order_file_id',
+        'registration_on', 'registration_base', 'registration_duty', 'registration_rate', 'registration_total',
+        'registration_validated_at', 'registration_validated_by',
     ];
 
     protected $casts = [
@@ -35,6 +39,17 @@ class Market extends Model
         'purchased_on' => 'date:Y-m-d',
         'submitted_at' => 'datetime:Y-m-d H:i',
         'pieces_deadline' => 'date:Y-m-d',
+        'appeal_date' => 'date:Y-m-d',
+        'proforma_date' => 'date:Y-m-d',
+        'contract_received_on' => 'date:Y-m-d',
+        'contract_sent_on' => 'date:Y-m-d',
+        'contract_returned_on' => 'date:Y-m-d',
+        'service_order_on' => 'date:Y-m-d',
+        'registration_on' => 'date:Y-m-d',
+        'registration_duty' => 'integer',
+        'registration_rate' => 'float',
+        'registration_total' => 'integer',
+        'registration_validated_at' => 'datetime',
         'completed_steps' => 'array',
         'technical_pieces' => 'array',
         'file_price' => 'integer',
@@ -92,6 +107,70 @@ class Market extends Model
     public function dispatchFile(): BelongsTo
     {
         return $this->belongsTo(StoredFile::class, 'dispatch_file_id');
+    }
+
+    public function appealFile(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'appeal_file_id');
+    }
+
+    public function contractFile(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'contract_file_id');
+    }
+
+    public function serviceOrderFile(): BelongsTo
+    {
+        return $this->belongsTo(StoredFile::class, 'service_order_file_id');
+    }
+
+    public function registrationValidator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registration_validated_by');
+    }
+
+    /** Lots retenus à l'étape 6. */
+    public function wonLots()
+    {
+        return $this->lots->where('result', 'retenu')->values();
+    }
+
+    /** Montant HTVA attribué : lots retenus, quantités et prix ajustés. */
+    public function awardedHt(): int
+    {
+        return (int) $this->wonLots()->sum(fn (MarketLot $l) => $l->awardedHt());
+    }
+
+    /** Fin d'exécution : date de l'ordre de service + délai d'exécution. */
+    public function executionEnd(): ?Carbon
+    {
+        return $this->service_order_on && $this->execution_days
+            ? $this->service_order_on->copy()->addDays($this->execution_days)
+            : null;
+    }
+
+    /**
+     * Calcul de l'étape 8 : frais = montant attribué (HTVA ou TTC) × taux d'enregistrement ;
+     * total = frais + droit d'enregistrement saisi. Le taux est figé à la validation.
+     */
+    public function registration(): array
+    {
+        $settings = app(SettingsService::class);
+        $base = $this->registration_base ?? $settings->get('rates.registration_base');
+        $ht = $this->awardedHt();
+        $amount = $base === 'TTC' ? $ht + (int) round($ht * (float) $settings->get('rates.vat') / 100) : $ht;
+        $rate = $this->registration_rate ?? (float) $settings->get('rates.registration');
+        $fees = (int) round($amount * $rate / 100);
+        $duty = (int) ($this->registration_duty ?? 0);
+
+        return compact('base', 'amount', 'rate', 'fees', 'duty') + ['total' => $fees + $duty];
+    }
+
+    public function executionDaysLeft(): ?int
+    {
+        $end = $this->executionEnd();
+
+        return $end ? (int) Carbon::today()->diffInDays($end, false) : null;
     }
 
     public function bids(): HasMany

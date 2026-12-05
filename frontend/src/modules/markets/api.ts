@@ -37,6 +37,8 @@ export interface MarketSummary {
   lots_count: number
   offer_amount: number
   budget: number | null
+  execution_end: string | null
+  execution_days_left: number | null
 }
 
 export interface Totals {
@@ -62,14 +64,19 @@ export interface MarketItem {
   requested_spec: string | null
   proposed_spec: string | null
   total_ht?: number
+  awarded_quantity?: number | null
+  awarded_unit_price?: number | null
+  awarded_total?: number
 }
 
 export interface MarketLot {
   id: number
   position: number
   name: string
+  result: 'retenu' | 'non_retenu' | null
   items: MarketItem[]
   totals: Totals
+  awarded_totals: Totals
 }
 
 export interface MarketBond {
@@ -132,6 +139,34 @@ export interface MarketDetail extends MarketSummary {
     provided_at: string | null
   }[]
   competitor_history: Record<string, { markets: number; average_gap: number | null }>
+  awarded_totals: Totals
+  result_remarks: string | null
+  appeal_arguments: string | null
+  appeal_date: string | null
+  appeal_status: 'en_cours' | 'accepte' | 'rejete' | null
+  appeal_file_id: number | null
+  appeal_file: StoredFile | null
+  proforma_number: string | null
+  proforma_date: string | null
+  contract_received_on: string | null
+  contract_sent_on: string | null
+  contract_returned_on: string | null
+  service_order_on: string | null
+  contract_file_id: number | null
+  contract_file: StoredFile | null
+  service_order_file_id: number | null
+  service_order_file: StoredFile | null
+  registration_on: string | null
+  registration: {
+    base: 'HTVA' | 'TTC'
+    amount: number
+    rate: number
+    fees: number
+    duty: number
+    total: number
+    validated_at: string | null
+    validated_by: string | null
+  }
 }
 
 export interface Bid {
@@ -152,6 +187,7 @@ export const STATUS_TONE: Record<string, string> = {
   en_execution: 'badge-accent',
   paiement: 'badge-amber',
   perdu: 'badge-red',
+  en_recours: 'badge-red',
   cloture: 'badge-green',
 }
 

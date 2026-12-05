@@ -15,7 +15,7 @@ class MarketAlerts
 
     public function all(): array
     {
-        return [...$this->deposits(), ...$this->bonds(), ...$this->piecesToProvide()];
+        return [...$this->deposits(), ...$this->bonds(), ...$this->piecesToProvide(), ...$this->executions(), ...$this->registrations()];
     }
 
     private function deposits(): array
@@ -88,6 +88,56 @@ class MarketAlerts
                     'link' => "/marches/public/{$m->id}/soumission",
                 ];
             })->filter()->values()->all();
+    }
+
+    /** Exécution : compte à rebours depuis l'ordre de service ; alerte au seuil (15 j par défaut), à J-7 et au dépassement. */
+    private function executions(): array
+    {
+        if (! $this->settings->get('alerts.execution_on')) {
+            return [];
+        }
+        $warn = (int) $this->settings->get('alerts.execution_end_days');
+
+        return Market::with('authority:id,name,acronym')
+            ->whereNotNull('service_order_on')->whereNotNull('execution_days')
+            ->whereNotIn('status', ['perdu', 'cloture', 'paiement'])
+            ->get()
+            ->filter(fn (Market $m) => ! $m->isDone('execution') && $m->executionDaysLeft() <= $warn)
+            ->map(function (Market $m) {
+                $left = $m->executionDaysLeft();
+                $who = $m->authority->acronym ?: $m->authority->name;
+
+                return [
+                    'key' => "markets.execution.{$m->id}",
+                    'icon' => 'clock',
+                    'tone' => $left < 0 ? 'red' : ($left <= 7 ? 'orange' : 'amber'),
+                    'title' => $left < 0 ? 'Exécution en retard de '.(-$left)." jour(s) — {$who}"
+                        : ($left === 0 ? "Fin d'exécution aujourd'hui — {$who}" : "Fin d'exécution dans {$left} jour(s) — {$who}"),
+                    'subtitle' => 'Fin prévue le '.$m->executionEnd()->format('d/m/Y'),
+                    'link' => "/marches/public/{$m->id}/contrat",
+                ];
+            })->values()->all();
+    }
+
+    /** Enregistrements saisis en attente de la validation de l'administrateur. */
+    private function registrations(): array
+    {
+        if (! $this->settings->get('alerts.validation_on')) {
+            return [];
+        }
+
+        return Market::with('authority:id,name,acronym')
+            ->whereNotNull('registration_on')->whereNull('registration_validated_at')
+            ->get()
+            ->map(fn (Market $m) => [
+                'key' => "markets.registration.{$m->id}",
+                'icon' => 'check',
+                'tone' => 'blue',
+                'admin_only' => true,
+                'title' => 'Enregistrement à valider — '.($m->authority->acronym ?: $m->authority->name),
+                'subtitle' => 'Étape 8 : '.number_format($m->registration()['total'], 0, ',', ' ').' FCFA',
+                'link' => "/marches/public/{$m->id}/enregistrement",
+            ])->all();
     }
 
     private function bonds(): array

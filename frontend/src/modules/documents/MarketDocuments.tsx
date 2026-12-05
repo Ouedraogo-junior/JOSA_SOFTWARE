@@ -5,7 +5,7 @@ import { AnnexesButton } from './AnnexesButton'
 import { docSearch, useMarketDocs, type DocCatalogEntry } from './api'
 import './document.css'
 
-const STEP_LABEL: Record<string, string> = { caution: 'Étape 2', financiere: 'Étape 3', technique: 'Étape 4' }
+const STEP_LABEL: Record<string, string> = { caution: 'Étape 2', financiere: 'Étape 3', technique: 'Étape 4', resultat: 'Étape 6' }
 
 /** Onglet Documents d'un marché : offres complètes, puis chaque pièce par étape. */
 export function MarketDocuments({ market: m }: { market: MarketDetail }) {
@@ -14,7 +14,7 @@ export function MarketDocuments({ market: m }: { market: MarketDetail }) {
 
   const all = docs.data.documents
   const bundles = all.filter((d) => d.kind === 'bundle')
-  const byStep = ['caution', 'financiere', 'technique'].map((step) => [step, all.filter((d) => d.step === step && d.kind !== 'bundle')] as const)
+  const byStep = ['caution', 'financiere', 'technique', 'resultat'].map((step) => [step, all.filter((d) => d.step === step && d.kind !== 'bundle')] as const)
 
   return (
     <div className="docs-tab">

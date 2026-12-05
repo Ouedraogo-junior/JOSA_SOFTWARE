@@ -44,7 +44,7 @@ export function SignBlock({ sign, b, withImages }: { sign: DocResponse['sign']; 
  */
 export function PaperSheet({ b, children }: { b: Branding; children: ReactNode }) {
   return (
-    <section className="paper">
+    <section className="paper" style={{ ['--brand-doc' as string]: b.brand_color ?? '#1f3a5f' }}>
       <table className="paper-frame">
         <thead><tr><td><div className="paper-head"><LetterHeader b={b} /></div></td></tr></thead>
         <tfoot><tr><td><div className="paper-foot"><LetterFooter b={b} /></div></td></tr></tfoot>

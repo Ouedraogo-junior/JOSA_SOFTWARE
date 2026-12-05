@@ -3,6 +3,7 @@
 namespace App\Modules\Markets\Http\Controllers;
 
 use App\Modules\Core\Support\CurrentStructure;
+use App\Modules\Documents\Services\DocumentNumbers;
 use App\Modules\Expenses\Services\ExpenseRecorder;
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBond;
@@ -43,6 +44,9 @@ class MarketStepController extends Controller
                 'financiere' => $this->financial($request, $market, $complete),
                 'technique' => $this->technical($request, $market, $complete),
                 'soumission' => $this->submission($request, $market, $complete),
+                'resultat' => $this->result($request, $market, $complete),
+                'contrat' => $this->contract($request, $market, $complete),
+                'enregistrement' => $this->registration($request, $market, $complete),
             };
             if ($complete) {
                 $market->complete($step);
@@ -194,6 +198,117 @@ class MarketStepController extends Controller
         ]);
 
         $market->fill($data);
+    }
+
+    /**
+     * Étape 6 : résultat par lot. Non retenu : remarques et contestation (le marché passe « perdu » ou
+     * « en recours »). Retenu : quantités et prix ajustés, puis proforma ; l'offre déposée reste intacte.
+     */
+    private function result(Request $request, Market $market, bool $complete): void
+    {
+        $lotIds = $market->lots->pluck('id')->all();
+        $itemIds = $market->lots->flatMap->items->pluck('id')->all();
+        $data = $request->validate([
+            'lots' => ['sometimes', 'array'],
+            'lots.*.id' => ['required', Rule::in($lotIds)],
+            'lots.*.result' => ['nullable', Rule::in(['retenu', 'non_retenu'])],
+            'adjustments' => ['sometimes', 'array'],
+            'adjustments.*.id' => ['required', Rule::in($itemIds)],
+            'adjustments.*.quantity' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'adjustments.*.unit_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
+            'result_remarks' => ['nullable', 'string', 'max:5000'],
+            'appeal_arguments' => ['nullable', 'string', 'max:20000'],
+            'appeal_date' => ['nullable', 'date'],
+            'appeal_status' => ['nullable', Rule::in(['en_cours', 'accepte', 'rejete'])],
+            'appeal_file_id' => ['nullable', $this->fileRule()],
+        ], [], [
+            'result_remarks' => 'remarques', 'appeal_arguments' => 'arguments de la contestation', 'appeal_date' => 'date du recours',
+            'appeal_status' => 'suite du recours', 'appeal_file_id' => 'recours',
+        ]);
+
+        foreach ($data['lots'] ?? [] as $row) {
+            $market->lots->firstWhere('id', $row['id'])->update(['result' => $row['result'] ?? null]);
+        }
+        $items = $market->lots->flatMap->items->keyBy('id');
+        foreach ($data['adjustments'] ?? [] as $row) {
+            $item = $items[$row['id']];
+            // Une valeur égale à l'offre n'est pas un ajustement.
+            $item->update([
+                'awarded_quantity' => (float) $row['quantity'] === (float) $item->quantity ? null : $row['quantity'],
+                'awarded_unit_price' => (int) $row['unit_price'] === $item->unit_price ? null : $row['unit_price'],
+            ]);
+        }
+        $market->fill(collect($data)->except(['lots', 'adjustments'])->all());
+
+        $market->load('lots.items');
+        $won = $market->wonLots();
+        $pending = $market->lots->whereNull('result')->count();
+
+        if ($won->isEmpty()) {
+            if ($complete) {
+                throw ValidationException::withMessages(['lots' => "Aucun lot retenu : le marché s'arrête à cette étape."]);
+            }
+            $contested = $market->appeal_arguments && $market->appeal_status !== 'rejete';
+            $market->status = $pending ? 'resultat_attendu' : ($contested ? 'en_recours' : 'perdu');
+
+            return;
+        }
+
+        $market->status = 'resultat_attendu';
+        if ($complete && ! $market->proforma_number) {
+            $market->proforma_number = app(DocumentNumbers::class)->next('proforma');
+            $market->proforma_date = now()->toDateString();
+        }
+    }
+
+    /**
+     * Étape 7 : contrat reçu, signé et renvoyé, revenu avec l'ordre de service ;
+     * la date de l'ordre de service est le début d'exécution (compte à rebours).
+     */
+    private function contract(Request $request, Market $market, bool $complete): void
+    {
+        $data = $request->validate([
+            'contract_received_on' => ['nullable', 'date'],
+            'contract_sent_on' => ['nullable', 'date', 'after_or_equal:contract_received_on'],
+            'contract_returned_on' => ['nullable', 'date', 'after_or_equal:contract_sent_on'],
+            'service_order_on' => [$complete ? 'required' : 'nullable', 'date'],
+            'contract_file_id' => ['nullable', $this->fileRule()],
+            'service_order_file_id' => ['nullable', $this->fileRule()],
+        ], [
+            'service_order_on.required' => "Saisissez la date de l'ordre de service : elle lance l'exécution.",
+            'contract_sent_on.after_or_equal' => 'Le renvoi ne peut pas précéder la réception du contrat.',
+            'contract_returned_on.after_or_equal' => 'Le retour ne peut pas précéder le renvoi du contrat.',
+        ], [
+            'contract_received_on' => 'date de réception', 'contract_sent_on' => 'date de renvoi', 'contract_returned_on' => 'date de retour',
+            'service_order_on' => "date de l'ordre de service", 'contract_file_id' => 'contrat signé', 'service_order_file_id' => 'ordre de service',
+        ]);
+
+        $market->fill($data);
+    }
+
+    /**
+     * Étape 8 : l'agent saisit la date, la base (HTVA/TTC) et le droit d'enregistrement ;
+     * l'administrateur valide (POST …/registration/validate) et la dépense est créée.
+     */
+    private function registration(Request $request, Market $market, bool $complete): void
+    {
+        if ($market->registration_validated_at) {
+            if ($complete) {
+                return;
+            }
+            abort(409, "L'enregistrement est déjà validé par l'administrateur.");
+        }
+
+        $data = $request->validate([
+            'registration_on' => ['nullable', 'date'],
+            'registration_base' => ['nullable', Rule::in(['HTVA', 'TTC'])],
+            'registration_duty' => ['nullable', 'integer', 'min:0', 'max:999999999'],
+        ], [], ['registration_on' => "date d'enregistrement", 'registration_base' => 'base de calcul', 'registration_duty' => "droit d'enregistrement"]);
+        $market->fill($data);
+
+        if ($complete) {
+            throw ValidationException::withMessages(['registration_on' => "L'enregistrement doit d'abord être validé par l'administrateur."]);
+        }
     }
 
     private function fileRule(): Exists

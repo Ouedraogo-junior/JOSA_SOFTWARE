@@ -27,6 +27,7 @@ class DocumentCatalog
         'specifications' => ['title' => 'Résumé des spécifications techniques', 'step' => 'technique', 'kind' => 'table', 'scope' => null, 'sign' => true],
         'attestation' => ['title' => 'Attestation de travail', 'step' => 'technique', 'kind' => 'letter', 'scope' => 'staff', 'sign' => true],
         'cv' => ['title' => 'CV du personnel proposé', 'step' => 'technique', 'kind' => 'table', 'scope' => 'staff', 'sign' => true],
+        'proforma' => ['title' => 'Facture proforma', 'step' => 'resultat', 'kind' => 'table', 'scope' => null, 'sign' => true],
         'offre_financiere' => ['title' => 'Offre financière complète', 'step' => 'financiere', 'kind' => 'bundle', 'scope' => 'lot', 'sign' => false],
         'offre_technique' => ['title' => 'Offre technique complète', 'step' => 'technique', 'kind' => 'bundle', 'scope' => null, 'sign' => false],
     ];

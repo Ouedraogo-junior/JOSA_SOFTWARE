@@ -1166,3 +1166,232 @@
   white-space: nowrap;
   text-align: right;
 }
+
+/* ----- Étape 6 : résultat ----- */
+.result-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.result-row:last-of-type {
+  border-bottom: 0;
+}
+
+.result-lot {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Choix segmenté de la maquette (« seg ») */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.seg button {
+  border: 0;
+  background: none;
+  min-height: 38px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line-2);
+}
+
+.seg button.on.retenu {
+  background: var(--green);
+  color: #fff;
+}
+
+.seg button.on.non_retenu {
+  background: var(--red);
+  color: #fff;
+}
+
+.seg button.on.attente {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.result-note {
+  margin-top: 12px;
+}
+
+.contest-check {
+  margin: 14px 0;
+}
+
+.adjust-lot {
+  margin-bottom: 14px;
+}
+
+.adjust {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.adjust-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  align-items: center;
+}
+
+.adjust-row.is-changed {
+  border-color: #f6c99a;
+  background: var(--accent-soft);
+}
+
+.adjust-name {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+  font-weight: 550;
+}
+
+.adjust-row label {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.adjust-row input {
+  min-height: 38px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+  text-align: right;
+  min-width: 0;
+}
+
+.adjust-total {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+.adjust-head {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .adjust {
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .adjust-row {
+    grid-template-columns: 1fr 90px 140px 120px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 6px 10px;
+  }
+  .adjust-row:last-child {
+    border-bottom: 0;
+  }
+  .adjust-name,
+  .adjust-total {
+    grid-column: auto;
+  }
+  .adjust-row label > span {
+    display: none;
+  }
+  .adjust-head {
+    display: grid;
+    background: var(--bg);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+  }
+  .adjust-head span:nth-child(n + 2) {
+    text-align: right;
+  }
+}
+
+.recall {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.recall-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+.recall-line.is-self {
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+.btn-navy {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+/* ----- Étape 7 : jalons du contrat ----- */
+.contract-timeline {
+  margin-bottom: 16px;
+}
+
+.contract-timeline li {
+  padding-bottom: 16px;
+}
+
+.contract-timeline li.cur::before {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.contract-timeline .field {
+  max-width: 240px;
+  margin-top: 6px;
+}
+
+.contract-timeline input[type='date'] {
+  min-height: 40px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+}
+
+/* ----- Étape 8 ----- */
+.total-input {
+  font-weight: 700;
+  color: var(--brand) !important;
+}
+
+.exec-badge {
+  margin-left: 6px;
+}

@@ -20,6 +20,7 @@ class MarketPresenter
         'authority', 'procedureType:id,name', 'lots.items', 'purchaseFile', 'files.file',
         'bond.bank:id,name', 'bond.salutation:id,name', 'bond.file', 'bond.specsFile', 'bond.templateFile', 'bond.noticeFile',
         'receiptFile', 'dispatchFile', 'bids.competitor:id,name', 'adminPieces',
+        'appealFile', 'contractFile', 'serviceOrderFile', 'registrationValidator:id,name',
     ];
 
     public function __construct(private CurrentStructure $current) {}
@@ -47,6 +48,8 @@ class MarketPresenter
             'lots_count' => $m->lots->count(),
             'offer_amount' => $m->amounts($m->totalHt())['offer'],
             'budget' => $m->budget,
+            'execution_end' => $m->executionEnd()?->toDateString(),
+            'execution_days_left' => $m->isDone('execution') ? null : $m->executionDaysLeft(),
             'created_at' => $m->created_at?->toIso8601String(),
         ];
     }
@@ -120,8 +123,10 @@ class MarketPresenter
                 'id' => $l->id,
                 'position' => $l->position,
                 'name' => $l->name,
-                'items' => $l->items->map(fn (MarketItem $i) => $i->toArray() + ['total_ht' => $i->totalHt()])->values(),
+                'result' => $l->result,
+                'items' => $l->items->map(fn (MarketItem $i) => $i->toArray() + ['total_ht' => $i->totalHt(), 'awarded_total' => $i->awardedTotal()])->values(),
                 'totals' => $m->amounts($l->totalHt()),
+                'awarded_totals' => $m->amounts($l->awardedHt()),
             ])->values(),
             'totals' => $m->amounts($m->totalHt()),
             'bond' => $bond ? $bond->toArray() : null,
@@ -137,6 +142,28 @@ class MarketPresenter
             'bids' => $m->bids->map(fn (MarketBid $b) => $b->only(['id', 'market_lot_id', 'is_self', 'amount_read', 'amount_corrected', 'observations'])
                 + ['competitor' => $b->competitor?->only(['id', 'name'])])->values(),
             'admin_pieces' => $this->adminPieces($m),
+            'awarded_totals' => $m->amounts($m->awardedHt()),
+            'result_remarks' => $m->result_remarks,
+            'appeal_arguments' => $m->appeal_arguments,
+            'appeal_date' => $m->appeal_date?->toDateString(),
+            'appeal_status' => $m->appeal_status,
+            'appeal_file_id' => $m->appeal_file_id,
+            'appeal_file' => $m->appealFile,
+            'proforma_number' => $m->proforma_number,
+            'proforma_date' => $m->proforma_date?->toDateString(),
+            'contract_received_on' => $m->contract_received_on?->toDateString(),
+            'contract_sent_on' => $m->contract_sent_on?->toDateString(),
+            'contract_returned_on' => $m->contract_returned_on?->toDateString(),
+            'service_order_on' => $m->service_order_on?->toDateString(),
+            'contract_file_id' => $m->contract_file_id,
+            'contract_file' => $m->contractFile,
+            'service_order_file_id' => $m->service_order_file_id,
+            'service_order_file' => $m->serviceOrderFile,
+            'registration_on' => $m->registration_on?->toDateString(),
+            'registration' => $m->registration() + [
+                'validated_at' => $m->registration_validated_at?->toIso8601String(),
+                'validated_by' => $m->registrationValidator?->name,
+            ],
             'competitor_history' => $this->competitorHistory($m),
             'can_delete' => $isAdmin,
         ];

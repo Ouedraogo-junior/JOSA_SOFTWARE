@@ -22,9 +22,9 @@ class MarketSteps
         ['key' => 'financiere', 'title' => 'Offre financière', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'technique', 'title' => 'Offre technique', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'soumission', 'title' => 'Soumission', 'blocking' => true, 'admin' => false, 'part' => null],
-        ['key' => 'resultat', 'title' => 'Résultat', 'blocking' => true, 'admin' => false, 'part' => 7],
-        ['key' => 'contrat', 'title' => 'Contrat et OS', 'blocking' => true, 'admin' => false, 'part' => 7],
-        ['key' => 'enregistrement', 'title' => 'Enregistrement', 'blocking' => true, 'admin' => false, 'part' => 7],
+        ['key' => 'resultat', 'title' => 'Résultat', 'blocking' => true, 'admin' => false, 'part' => null],
+        ['key' => 'contrat', 'title' => 'Contrat et OS', 'blocking' => true, 'admin' => false, 'part' => null],
+        ['key' => 'enregistrement', 'title' => 'Enregistrement', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'financement', 'title' => 'Financement', 'blocking' => true, 'admin' => true, 'part' => 8],
         ['key' => 'execution', 'title' => 'Exécution', 'blocking' => true, 'admin' => true, 'part' => 8],
         ['key' => 'paiement', 'title' => 'Paiement', 'blocking' => true, 'admin' => true, 'part' => 8],
@@ -39,6 +39,7 @@ class MarketSteps
         'en_execution' => 'En exécution',
         'paiement' => 'Paiement',
         'perdu' => 'Perdu',
+        'en_recours' => 'En recours',
         'cloture' => 'Clôturé',
     ];
 

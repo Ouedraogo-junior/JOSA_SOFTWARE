@@ -215,7 +215,62 @@ class DocumentRenderer
             'specifications' => $this->meta($v).'<h1 class="title">RÉSUMÉ DES SPÉCIFICATIONS TECHNIQUES</h1>'
                 .$m->lots->map(fn ($l) => $this->lotLine($m, $l).$this->specs($l))->implode(''),
             'cv' => $this->cv($staff),
+            'proforma' => $this->invoice($m, $v, 'FACTURE PROFORMA', 'facture proforma', $m->proforma_number, $m->proforma_date),
         };
+    }
+
+    /**
+     * Facture (proforma, puis définitive en partie 8) : contenu du modèle du client
+     * (N°, Doit, Objet, désignation, quantité, conditionnement, prix, montant arrêté en lettres),
+     * mise en page soignée aux couleurs de la structure.
+     */
+    private function invoice(Market $m, array $v, string $title, string $word, ?string $number, ?Carbon $date): string
+    {
+        $won = $m->wonLots();
+        if (! $number || $won->isEmpty()) {
+            return '<p class="missing">Générez d’abord la facture proforma à l’étape 6 (au moins un lot retenu).</p>';
+        }
+        $s = $this->current->get();
+        $a = $m->authority;
+        $multi = $won->count() > 1;
+        $n = 0;
+        $rows = $won->map(function (MarketLot $lot) use ($m, $multi, &$n) {
+            $head = $multi ? '<tr class="inv-lot"><td colspan="6">'.$this->lotLabel($m, $lot, true).'</td></tr>' : '';
+
+            return $head.$lot->items->map(function (MarketItem $i) use (&$n) {
+                $n++;
+
+                return '<tr><td class="c">'.$n.'</td><td>'.e($i->designation).'</td><td class="c">'.$this->qty($i->awardedQuantity())
+                    .'</td><td class="c">'.e((string) $i->unit).'</td><td class="r">'.$this->money($i->awardedUnitPrice())
+                    .'</td><td class="r">'.$this->money($i->awardedTotal()).'</td></tr>';
+            })->implode('');
+        })->implode('');
+
+        $t = $m->amounts($m->awardedHt());
+        $vatLabel = rtrim(rtrim(number_format($t['vat_rate'], 2, ',', ''), '0'), ',');
+        $totals = '<div class="inv-totals"><div><span>Montant total HTVA</span><b>'.$this->money($t['ht']).'</b></div>'
+            .($m->amounts_mode === 'TTC'
+                ? '<div><span>TVA '.$vatLabel.' %</span><b>'.$this->money($t['vat']).'</b></div><div class="inv-net"><span>Montant total TTC</span><b>'.$this->money($t['ttc']).' FCFA</b></div>'
+                : '<div class="inv-net"><span>Net à payer (HTVA)</span><b>'.$this->money($t['ht']).' FCFA</b></div>')
+            .'</div>';
+
+        $bank = $s->bank_account ? '<div class="inv-pay"><b>Règlement</b><span>Par virement ou chèque à l’ordre de '.e($s->name).' — '.e($s->bank_account).'</span></div>' : '';
+
+        return '<div class="inv">'
+            .'<div class="inv-head"><div class="inv-title"><span>'.e($title).'</span><b>N° '.e($number).'</b></div>'
+            .'<div class="inv-meta"><div><span>Date</span><b>'.e(($date ?? $this->date)->format('d/m/Y')).'</b></div>'
+            .'<div><span>Lieu</span><b>'.e($v['ville']).'</b></div></div></div>'
+            .'<div class="inv-parties"><div class="inv-box"><span class="inv-label">Doit</span><b>'.e($a->name).($a->acronym ? ' ('.e($a->acronym).')' : '').'</b>'
+            .($a->city ? '<span>'.e($a->city).'</span>' : '').'</div>'
+            .'<div class="inv-box"><span class="inv-label">Objet</span><b>'.e($m->title).'</b>'
+            .($m->notice_reference ? '<span>'.e($v['avis_libelle']).' '.e($m->notice_reference).'</span>' : '').'</div></div>'
+            .'<table class="inv-table"><thead><tr><th style="width:6%">N°</th><th>Désignation</th><th style="width:10%">Quantité</th>'
+            .'<th style="width:16%">Conditionnement</th><th style="width:15%">Prix unitaire (HTVA)</th><th style="width:16%">Prix total (HTVA)</th></tr></thead>'
+            .'<tbody>'.($rows ?: $this->emptyRow(6)).'</tbody></table>'
+            .$totals
+            .'<p class="inv-words">Arrêtée la présente '.e($word).' à la somme de : <b>'.e(NumberToWords::convert($t['offer'])).' ('.$this->money($t['offer']).') francs CFA '
+            .($m->amounts_mode === 'TTC' ? 'TTC' : 'hors TVA').'</b>.</p>'
+            .$bank.'</div>';
     }
 
     private function meta(array $v): string

@@ -22,7 +22,9 @@ class ExpenseRecorder
      */
     public function syncFor(Model $source, string $categoryCode, array $data): ?Expense
     {
-        $expense = Expense::where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())->first();
+        // Une source peut porter plusieurs dépenses automatiques (achat du dossier, enregistrement…) : une par catégorie.
+        $expense = Expense::where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())
+            ->where('expense_category_id', $this->categoryId($categoryCode))->first();
 
         if ($expense && ! in_array($expense->status, [Expense::PENDING, Expense::REJECTED], true)) {
             return $expense;
@@ -59,6 +61,15 @@ class ExpenseRecorder
             'is_auto' => true,
             'requested_by' => Auth::id(),
         ]);
+    }
+
+    /** Dépense créée et validée d'office (ex. enregistrement validé par l'administrateur). */
+    public function recordApproved(Model $source, string $categoryCode, array $data): Expense
+    {
+        $expense = $this->syncFor($source, $categoryCode, $data);
+        $expense->update(['status' => Expense::APPROVED, 'validated_by' => Auth::id(), 'validated_at' => now()]);
+
+        return $expense;
     }
 
     /** Retire la demande liée si elle n'a pas encore été validée ; sinon la garde dans l'historique. */

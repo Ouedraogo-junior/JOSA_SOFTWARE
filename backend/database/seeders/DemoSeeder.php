@@ -13,6 +13,7 @@ use App\Modules\Core\Models\Structure;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\CurrentStructure;
 use App\Modules\Core\Support\Role;
+use App\Modules\Documents\Services\DocumentNumbers;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Services\ExpenseRecorder;
 use App\Modules\Markets\Models\Market;
@@ -264,6 +265,26 @@ class DemoSeeder extends Seeder
             }
         }
         $pissy->update(['submitted_at' => $today->copy()->subDays(14)->setTime(9, 40), 'submission_place' => 'Secrétariat du CMA de Pissy']);
+
+        // 4. CHR de Dori : marché gagné (maquette), ordre de service reçu, enregistrement saisi à valider.
+        $dori = $make([
+            'title' => 'Acquisition de matériels de bureau au profit du Centre Hospitalier Régional de Dori',
+            'procedure_type_id' => $procedure('Demande de prix'), 'contracting_authority_id' => $authority('CHR-DR'),
+            'notice_reference' => 'N°2026-11/MS/SG/CHR-DR/DG/PRCP', 'notice_date' => $today->copy()->subDays(80),
+            'review' => 'RMP N°4441, page 89', 'funding_source' => 'Budget CHR-DR, gestion 2026',
+            'file_price' => 20000, 'budget' => 11000000, 'bond_amount' => 300000, 'execution_days' => 45,
+            'deposit_deadline' => $today->copy()->subDays(60)->setTime(9, 0), 'amounts_mode' => 'HTVA',
+            'purchased_on' => $today->copy()->subDays(75), 'purchase_amount' => 20000,
+            'submitted_at' => $today->copy()->subDays(60)->setTime(8, 30), 'submission_place' => 'Secrétariat de la PRM CHR-DR',
+        ], [['Lot unique', [['Bureau agent', 10, '45 jours'], ['Armoire métallique deux battants', 8, '45 jours'], ['Chaise visiteur agent', 60, '45 jours']]]],
+            ['achat', 'caution', 'financiere', 'technique', 'soumission', 'resultat', 'contrat']);
+        $dori->lots()->update(['result' => 'retenu']);
+        $dori->update([
+            'proforma_number' => app(DocumentNumbers::class)->next('proforma'), 'proforma_date' => $today->copy()->subDays(40),
+            'contract_received_on' => $today->copy()->subDays(35), 'contract_sent_on' => $today->copy()->subDays(33),
+            'contract_returned_on' => $today->copy()->subDays(32), 'service_order_on' => $today->copy()->subDays(32),
+            'registration_on' => $today->copy()->subDay(), 'registration_duty' => 6000,
+        ]);
     }
 
     /** En-tête et pied de page JOSA, découpés dans le papier à en-tête fourni par le client. */

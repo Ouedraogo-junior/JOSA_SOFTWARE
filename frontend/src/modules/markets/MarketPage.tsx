@@ -15,6 +15,9 @@ import { BondStep } from './steps/BondStep'
 import { LockPane, SideCard } from './steps/common'
 import { FinancialStep } from './steps/FinancialStep'
 import { PurchaseStep } from './steps/PurchaseStep'
+import { ContractStep } from './steps/ContractStep'
+import { RegistrationStep } from './steps/RegistrationStep'
+import { ResultStep } from './steps/ResultStep'
 import { SubmissionStep } from './steps/SubmissionStep'
 import { TechnicalStep } from './steps/TechnicalStep'
 import './markets.css'
@@ -63,6 +66,12 @@ export function MarketPage() {
             {m.notice_reference && <> · {m.notice_reference}</>}
             {' '}· montants en {m.amounts_mode}{' '}
             <span className={`badge badge-dot ${STATUS_TONE[m.status] ?? ''}`}>{m.status_label}</span>
+            {m.execution_days_left !== null && (
+              <span className={`badge ${m.execution_days_left < 0 ? 'badge-red' : m.execution_days_left <= 7 ? 'badge-accent' : 'badge-blue'} exec-badge`}>
+                <Icon name="clock" className="icon icon-sm" />{' '}
+                {m.execution_days_left < 0 ? `Exécution : ${-m.execution_days_left} j de retard` : `Exécution : J-${m.execution_days_left}`}
+              </span>
+            )}
           </p>
         </div>
         <div className="market-head-actions">
@@ -149,7 +158,7 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
   if (!step.available) {
     return (
       <LockPane icon="info" title={`L'étape « ${step.title} » arrive avec la partie ${step.part}`} action={goCurrent}>
-        Les étapes 1 à 5 sont prêtes. Celle-ci sera livrée dans une prochaine partie du développement.
+        Les étapes 1 à 8 sont prêtes. Celle-ci sera livrée dans une prochaine partie du développement.
       </LockPane>
     )
   }
@@ -160,6 +169,9 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
     case 'financiere': return <FinancialStep market={m} />
     case 'technique': return <TechnicalStep market={m} />
     case 'soumission': return <SubmissionStep market={m} />
+    case 'resultat': return <ResultStep market={m} />
+    case 'contrat': return <ContractStep market={m} />
+    case 'enregistrement': return <RegistrationStep market={m} />
     default: return null
   }
 }
