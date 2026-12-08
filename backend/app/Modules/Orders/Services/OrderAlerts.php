@@ -23,7 +23,7 @@ class OrderAlerts
             return [];
         }
 
-        return OrderReceipt::with('order.client:id,name')->whereNull('validated_at')->orderBy('received_on')->get()
+        return OrderReceipt::with('order.client:id,name')->whereHas('order')->whereNull('validated_at')->orderBy('received_on')->get()
             ->map(fn (OrderReceipt $r) => [
                 'key' => "orders.receipt.{$r->id}",
                 'icon' => 'wallet',

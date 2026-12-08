@@ -937,3 +937,147 @@ body.doc-open {
 .dn-table th:nth-child(n + 7) {
   text-align: right;
 }
+
+/* ----- Papier à en-tête généré (3 modèles) ----- */
+.glh,
+.glf {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #222;
+}
+
+.glh-logo {
+  max-height: 22mm;
+  max-width: 45mm;
+  object-fit: contain;
+}
+
+.glh-name {
+  display: block;
+  color: var(--lh-brand);
+  font-size: 17pt;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+
+.glh-tag,
+.glh-tag-line {
+  display: block;
+  font-size: 8.5pt;
+  color: #444;
+  line-height: 1.4;
+}
+
+.glh-ids {
+  font-size: 8pt;
+  color: #444;
+}
+
+/* Classique : logo, nom et activités à gauche, identifiants à droite, double filet. */
+.glh-classique {
+  display: flex;
+  align-items: center;
+  gap: 5mm;
+  margin: 10mm 14mm 0;
+  padding-bottom: 4mm;
+  border-bottom: 2.5pt solid var(--lh-brand);
+  box-shadow: 0 2.5pt 0 0 var(--lh-accent);
+}
+
+.glh-classique .glh-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.glh-classique .glh-tag-line::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: var(--lh-accent);
+}
+
+.glh-classique .glh-ids {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+
+/* Bandeau : bande pleine aux couleurs de la structure, identifiants dessous. */
+.glh-bandeau .glh-band {
+  display: flex;
+  align-items: center;
+  gap: 5mm;
+  padding: 6mm 14mm;
+  background: var(--lh-brand);
+  border-bottom: 3pt solid var(--lh-accent);
+}
+
+.glh-bandeau .glh-name,
+.glh-bandeau .glh-tag {
+  color: #fff;
+}
+
+.glh-bandeau .glh-tag {
+  opacity: 0.9;
+}
+
+.glh-logo-wrap {
+  display: grid;
+  place-items: center;
+  padding: 2mm;
+  border-radius: 3mm;
+  background: #fff;
+}
+
+.glh-logo-wrap .glh-logo {
+  max-height: 16mm;
+}
+
+.glh-bandeau .glh-ids {
+  padding: 2mm 14mm;
+  text-align: center;
+  color: var(--lh-brand);
+  font-weight: 600;
+}
+
+/* Centré : logo au-dessus, nom, activités, identifiants, filet double. */
+.glh-centre {
+  display: grid;
+  justify-items: center;
+  gap: 1.5mm;
+  margin: 9mm 14mm 0;
+  padding-bottom: 3mm;
+  text-align: center;
+  border-bottom: 3pt double var(--lh-brand);
+}
+
+.glh-centre .glh-logo {
+  max-height: 18mm;
+}
+
+/* Pieds de page */
+.glf {
+  margin: 0 14mm 7mm;
+  padding-top: 2.5mm;
+  font-size: 8pt;
+  color: #444;
+  text-align: center;
+  border-top: 1.5pt solid var(--lh-brand);
+}
+
+.glf-bandeau {
+  margin: 0;
+  padding: 3mm 14mm;
+  border-top: 3pt solid var(--lh-accent);
+  background: var(--lh-brand);
+  color: #fff;
+}
+
+.glf-centre {
+  border-top: 3pt double var(--lh-brand);
+}

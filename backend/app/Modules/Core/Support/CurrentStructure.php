@@ -14,16 +14,26 @@ class CurrentStructure
 
     private ?Role $role = null;
 
-    public function set(Structure $structure, Role $role): void
+    /** Accès du support FasoDev (« Entrer dans une structure »). */
+    private bool $support = false;
+
+    public function set(Structure $structure, Role $role, bool $support = false): void
     {
         $this->structure = $structure;
         $this->role = $role;
+        $this->support = $support;
+    }
+
+    public function isSupport(): bool
+    {
+        return $this->support;
     }
 
     public function clear(): void
     {
         $this->structure = null;
         $this->role = null;
+        $this->support = false;
     }
 
     public function has(): bool

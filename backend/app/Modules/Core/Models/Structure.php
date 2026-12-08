@@ -21,8 +21,16 @@ class Structure extends Model
         'name', 'acronym', 'legal_form', 'rccm', 'ifu', 'bank_account', 'address', 'city', 'phone', 'email',
         'signatory_name', 'signatory_title', 'signatory_birth_date', 'signatory_birth_place', 'signatory_id_number',
         'brand_color', 'accent_color', 'logo_path', 'header_path', 'footer_path', 'signature_path', 'stamp_path',
-        'active',
+        'active', 'letterhead_mode', 'letterhead_template', 'letterhead_tagline',
     ];
+
+    public const LETTERHEAD_TEMPLATES = ['classique', 'bandeau', 'centre'];
+
+    /** Papier à en-tête utilisé : choisi, sinon les images si elles existent, sinon le modèle généré. */
+    public function letterheadMode(): string
+    {
+        return $this->letterhead_mode ?? ($this->header_path || $this->footer_path ? 'image' : 'generated');
+    }
 
     protected function casts(): array
     {

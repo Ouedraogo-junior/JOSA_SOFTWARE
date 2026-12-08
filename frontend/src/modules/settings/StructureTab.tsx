@@ -8,7 +8,7 @@ import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
 import { BrandingSection } from './BrandingSection'
 
-const pick = (d: Values) => ({ header_url: d.header_url, footer_url: d.footer_url, signature_url: d.signature_url, stamp_url: d.stamp_url })
+const pick = (d: Values) => ({ header_url: d.header_url, footer_url: d.footer_url, signature_url: d.signature_url, stamp_url: d.stamp_url, letterhead_mode: d.letterhead_mode })
 
 const IDENTITY: FieldDef[] = [
   { name: 'name', label: 'Raison sociale', required: true, wide: true },
@@ -116,7 +116,10 @@ function StructureForm({ initial }: { initial: Values }) {
         <FormFields fields={SIGNATORY} values={values} errors={errors} onChange={onChange} />
       </section>
 
-      <BrandingSection values={values} onChange={(data) => setValues((v) => ({ ...v, ...pick(data) }))} />
+      <BrandingSection values={values} onField={onChange} onChange={(data) => {
+        setValues((v) => ({ ...v, ...pick(data) }))
+        qc.setQueryData(['/structure'], data)
+      }} />
 
       <section className="card settings-section">
         <h2>Couleurs</h2>

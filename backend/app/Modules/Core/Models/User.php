@@ -16,7 +16,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'username', 'email', 'phone', 'password', 'is_platform_admin', 'active'];
+    protected $fillable = ['name', 'username', 'email', 'phone', 'password', 'is_platform_admin', 'active', 'must_change_password', 'last_login_at'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -55,6 +55,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
             'active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 

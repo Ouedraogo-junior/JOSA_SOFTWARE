@@ -45,7 +45,8 @@ class CoreSeeder extends Seeder
         ]);
 
         // Connexion par pseudo ou e-mail. Un compte peut ne pas avoir d'e-mail.
-        $platform = $this->user('fasodev', 'Junior Omar OUEDRAOGO', 'admin@fasodev.bf', isPlatformAdmin: true);
+        // Superadmin (FasoDev) : membre d'aucune structure, il y entre par « Entrer dans une structure » (accès du support).
+        $this->user('fasodev', 'Junior Omar OUEDRAOGO', 'admin@fasodev.bf', isPlatformAdmin: true);
         $admin = $this->user('abdine', 'Abdine M-H DIESSONGO', 'admin@josa.bf');
         $agent = $this->user('mariam', 'Mariam OUÉDRAOGO');
         $secretary = $this->user('aicha', 'Aïcha SAWADOGO', 'secretariat@josa.bf');
@@ -54,13 +55,11 @@ class CoreSeeder extends Seeder
             $admin->id => ['role' => Role::Admin->value],
             $agent->id => ['role' => Role::Agent->value],
             $secretary->id => ['role' => Role::Agent->value],
-            $platform->id => ['role' => Role::Admin->value],
         ]);
 
         // L'administrateur JOSA est aussi agent dans la structure de démonstration.
         $demo->users()->syncWithoutDetaching([
             $admin->id => ['role' => Role::Agent->value],
-            $platform->id => ['role' => Role::Admin->value],
         ]);
     }
 

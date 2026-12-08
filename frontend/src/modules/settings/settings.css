@@ -316,3 +316,143 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ----- Papier à en-tête : modèles générés et import ----- */
+.lh-mode {
+  margin: 4px 0 12px;
+}
+
+.lh-templates {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+
+@media (min-width: 760px) {
+  .lh-templates {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.lh-template {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.lh-template.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Aperçu réduit d'une feuille A4 (210 mm affichés sur la largeur de la carte). */
+.lh-mini {
+  display: block;
+  width: calc(210mm * 0.29);
+  max-width: 100%;
+  margin: 0 auto;
+  height: 150px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  position: relative;
+}
+
+.lh-mini-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 210mm;
+  height: 297mm;
+  display: flex;
+  flex-direction: column;
+  transform: scale(0.29);
+  transform-origin: top left;
+  background: #fff;
+}
+
+.lh-mini-body {
+  flex: 1;
+  margin: 8mm 14mm;
+  background: repeating-linear-gradient(#fff 0 6mm, #eef1f6 6mm 8mm);
+}
+
+.lh-import-btn {
+  margin-bottom: 12px;
+}
+
+.lhi-stage {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 900px) {
+  .lhi-stage {
+    grid-template-columns: 280px 1fr;
+    align-items: start;
+  }
+}
+
+.lhi-page {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  background: #fff;
+}
+
+.lhi-page canvas,
+.lhi-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lhi-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border: 2px solid var(--accent);
+  background: rgb(240 127 10 / 16%);
+  pointer-events: none;
+}
+
+.lhi-foot {
+  border-color: var(--brand-3, #2a5bd7);
+  background: rgb(42 91 215 / 14%);
+}
+
+.lhi-zone span {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.lhi-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.lhi-controls .field span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lhi-controls input[type='range'] {
+  width: 100%;
+}

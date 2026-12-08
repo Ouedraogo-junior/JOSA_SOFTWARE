@@ -83,8 +83,17 @@ class DashboardTest extends TestCase
 
     public function test_isolation_entre_structures(): void
     {
-        $this->actingIn(Structure::factory()->create())->getJson('/api/dashboard')->assertOk()
-            ->assertJsonPath('sections.markets.preparation', 0)->assertJsonPath('sections.orders.in_progress', 0);
+        // Un encaissement en attente de JOSA ne doit ni apparaître ni compter ailleurs.
+        $this->within($this->josa, fn () => Market::where('title', 'Lits médicaux')->first()->receipts()->create([
+            'kind' => 'paiement', 'received_on' => '2026-12-01', 'amount' => 1000, 'mode' => 'Virement',
+        ]));
+        $this->actingIn($this->josa, $this->admin)->getJson('/api/dashboard')->assertJsonPath('sections.markets.pending_receipts', 1);
+        $other = Structure::factory()->create();
+        $titles = collect($this->actingIn($other)->getJson('/api/alerts')->assertOk()->json('data'))->pluck('title')->implode(' | ');
+        $this->assertStringNotContainsString('Encaissement', $titles);
+
+        $this->getJson('/api/dashboard')->assertOk()
+            ->assertJsonPath('sections.markets.pending_receipts', 0)->assertJsonPath('sections.markets.preparation', 0)->assertJsonPath('sections.orders.in_progress', 0);
         $this->getJson('/api/search?q=dori')->assertOk()->assertJsonCount(0, 'data');
     }
 }

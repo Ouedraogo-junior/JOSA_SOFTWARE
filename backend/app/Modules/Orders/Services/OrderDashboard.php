@@ -26,7 +26,7 @@ class OrderDashboard
             'unpaid_invoices' => (int) ($counts['facturee'] ?? 0),
             'paid_in_period' => (clone $period)->where('status', 'payee')->count(),
             'orders_in_period' => (clone $period)->where('status', '!=', 'annulee')->count(),
-            'pending_receipts' => OrderReceipt::whereNull('validated_at')->count(),
+            'pending_receipts' => OrderReceipt::whereHas('order')->whereNull('validated_at')->count(),
             'recent' => Order::with('client:id,name')->where('status', '!=', 'annulee')->orderByDesc('ordered_on')->orderByDesc('id')->limit(5)->get()
                 ->map(fn (Order $o) => [
                     'id' => $o->id, 'client' => $o->client->name, 'order_type' => $o->order_type, 'ordered_on' => $o->ordered_on->toDateString(),

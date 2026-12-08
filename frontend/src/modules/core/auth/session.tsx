@@ -11,6 +11,7 @@ interface SessionContextValue {
   selectStructure: (id: number) => void
   login: (input: { login: string; password: string; remember: boolean }) => Promise<void>
   logout: () => Promise<void>
+  refresh: () => Promise<unknown>
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null)
@@ -77,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     login: async (input) => {
       await loginMutation.mutateAsync(input)
     },
+    refresh: () => qc.invalidateQueries({ queryKey: ['session'] }),
     logout: async () => {
       await api.post('/logout').catch(() => undefined)
       structureStore.set(null)

@@ -1,25 +1,18 @@
 import type { ReactNode } from 'react'
 import type { Branding, DocResponse } from './api'
+import { GeneratedFooter, GeneratedHeader } from './Letterhead'
 
-/** Bandeau du haut : image du papier à en-tête, sinon nom et identifiants de la structure. */
+const usesImages = (b: Branding) => (b.letterhead_mode ?? (b.header_url || b.footer_url ? 'image' : 'generated')) === 'image'
+
+/** Bandeau du haut : papier à en-tête importé (images) ou généré (modèle choisi dans Paramètres › Entreprise). */
 export function LetterHeader({ b }: { b: Branding }) {
-  if (b.header_url) return <img className="lh-img" src={b.header_url} alt="" />
-  return (
-    <div className="lh-text" style={{ borderColor: b.brand_color ?? undefined }}>
-      <b style={{ color: b.brand_color ?? undefined }}>{b.name}</b>
-      <span>{[b.rccm && `RCCM : ${b.rccm}`, b.ifu && `IFU : ${b.ifu}`, b.bank_account].filter(Boolean).join('  |  ')}</span>
-    </div>
-  )
+  if (usesImages(b)) return b.header_url ? <img className="lh-img" src={b.header_url} alt="" /> : null
+  return <GeneratedHeader b={b} />
 }
 
 export function LetterFooter({ b }: { b: Branding }) {
-  if (b.footer_url) return <img className="lh-img" src={b.footer_url} alt="" />
-  if (b.header_url) return null
-  return (
-    <div className="lf-text" style={{ borderColor: b.brand_color ?? undefined }}>
-      {[b.address, b.city, b.phone, b.email].filter(Boolean).join('  •  ')}
-    </div>
-  )
+  if (usesImages(b)) return b.footer_url ? <img className="lh-img" src={b.footer_url} alt="" /> : null
+  return <GeneratedFooter b={b} />
 }
 
 /** Bloc de signature des documents du client : structure, fonction, signature et cachet, nom, lieu et date. */

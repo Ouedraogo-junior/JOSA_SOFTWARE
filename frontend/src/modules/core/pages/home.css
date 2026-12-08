@@ -279,3 +279,26 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+
+.notify-card {
+  display: grid;
+  gap: 10px;
+}
+
+.notify-card h2 .icon {
+  vertical-align: -2px;
+}
+
+.notify-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-left: 28px;
+}
+
+.notify-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

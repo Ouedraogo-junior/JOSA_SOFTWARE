@@ -17,7 +17,7 @@ export function StructurePickerPage() {
       <h1>Choisir une structure</h1>
       <p className="muted">Vous travaillez pour plusieurs structures. Leurs données restent séparées.</p>
 
-      {session.structures.length === 0 ? (
+      {session.structures.length === 0 && session.user.is_platform_admin ? null : session.structures.length === 0 ? (
         <div className="alert alert-info">
           Votre compte n'est rattaché à aucune structure. Contactez l'administrateur.
         </div>
@@ -37,7 +37,7 @@ export function StructurePickerPage() {
                 </span>
                 <span className="picker-text">
                   <b>{s.name}</b>
-                  <span className="muted small">{ROLE_LABEL[s.role]}</span>
+                  <span className="muted small">{s.support ? 'Accès du support FasoDev' : ROLE_LABEL[s.role]}</span>
                 </span>
               </button>
             </li>
@@ -45,6 +45,9 @@ export function StructurePickerPage() {
         </ul>
       )}
 
+      {session.user.is_platform_admin && (
+        <button className="btn" onClick={() => navigate('/admin')}><Icon name="shield" /> Administration de la plateforme</button>
+      )}
       <button className="btn btn-ghost" onClick={() => logout()}>
         <Icon name="logout" /> Se déconnecter
       </button>

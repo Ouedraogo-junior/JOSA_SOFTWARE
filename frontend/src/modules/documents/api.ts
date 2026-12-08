@@ -76,6 +76,12 @@ export interface Branding {
   phone: string | null
   email: string | null
   brand_color: string | null
+  accent_color?: string | null
+  logo_url?: string | null
+  legal_form?: string | null
+  letterhead_mode?: 'generated' | 'image'
+  letterhead_template?: 'classique' | 'bandeau' | 'centre'
+  letterhead_tagline?: string | null
   header_url: string | null
   footer_url: string | null
   signature_url: string | null

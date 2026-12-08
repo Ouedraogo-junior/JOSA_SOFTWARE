@@ -4,8 +4,10 @@ import { navItems, type NavItem } from '../../../app/modules'
 import { Icon } from '../../../shared/ui/Icon'
 import { PwaBanner } from '../../../shared/pwa/PwaBanner'
 import { useSession } from '../auth/session'
+import { AlertNotifier } from './AlertNotifier'
 import { AlertsBell } from './AlertsBell'
 import { GlobalSearch } from './GlobalSearch'
+import { SupportBanner } from './SupportBanner'
 import './layout.css'
 
 function visible(items: NavItem[], role: string | undefined) {
@@ -72,6 +74,8 @@ export function AppLayout() {
         </header>
 
         <PwaBanner />
+        <SupportBanner />
+        <AlertNotifier />
 
         <main className="content" key={location.pathname}>
           <Outlet />
@@ -152,6 +156,7 @@ function UserMenu() {
             <span className="muted small">@{session?.user.username} · {structure?.acronym ?? structure?.name}</span>
           </div>
           <button role="menuitem" onClick={() => go('/mon-compte')}><Icon name="key" /> Mon compte</button>
+          {session?.user.is_platform_admin && <button role="menuitem" onClick={() => go('/admin')}><Icon name="shield" /> Administration</button>}
           {canSwitch && <button role="menuitem" onClick={() => go('/structures')}><Icon name="swap" /> Changer de structure</button>}
           <button role="menuitem" className="danger" onClick={() => logout()}><Icon name="logout" /> Se déconnecter</button>
         </div>

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Encaissement reçu de l'autorité (paiement ou restitution de la retenue de garantie). */
+/* Sans structure_id : toute requête directe passe par whereHas('market') (filtre de la structure active). */
 class MarketReceipt extends Model
 {
     public const KINDS = ['paiement', 'retenue'];

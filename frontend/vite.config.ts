@@ -34,6 +34,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/storage\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Lecteur PDF (import du papier à en-tête) : chargé seulement quand on en a besoin, pas mis en cache d'avance.
+        globIgnores: ['**/pdf.worker*', '**/pdf-*.js', '**/pdf.min*'],
       },
       devOptions: { enabled: false },
     }),

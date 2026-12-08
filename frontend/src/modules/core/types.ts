@@ -8,6 +8,9 @@ export interface StructureSummary {
   brand_color: string | null
   accent_color: string | null
   logo_url: string | null
+  /** Accès du support FasoDev (« Entrer dans une structure »). */
+  support?: boolean
+  support_until?: string
 }
 
 export interface SessionUser {
@@ -16,6 +19,7 @@ export interface SessionUser {
   username: string | null
   email: string | null
   is_platform_admin: boolean
+  must_change_password: boolean
 }
 
 export interface Session {

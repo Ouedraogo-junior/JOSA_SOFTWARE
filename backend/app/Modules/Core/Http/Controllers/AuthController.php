@@ -16,6 +16,7 @@ class AuthController extends Controller
     {
         $request->authenticate();
         $request->session()->regenerate();
+        $request->user()->forceFill(['last_login_at' => now()])->save();
 
         return new SessionResource($request->user());
     }
@@ -36,7 +37,7 @@ class AuthController extends Controller
             'password.confirmed' => 'Les deux nouveaux mots de passe ne sont pas identiques.',
         ], ['current_password' => 'mot de passe actuel', 'password' => 'nouveau mot de passe']);
 
-        $request->user()->update(['password' => $request->input('password')]);
+        $request->user()->update(['password' => $request->input('password'), 'must_change_password' => false]);
 
         return response()->json(['message' => 'Mot de passe modifié.']);
     }

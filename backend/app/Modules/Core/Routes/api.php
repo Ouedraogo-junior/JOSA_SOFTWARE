@@ -23,4 +23,5 @@ Route::middleware('structure.role:admin')->group(function () {
     Route::post('/structure/images/{kind}', [StructureController::class, 'uploadImage']);
     Route::delete('/structure/images/{kind}', [StructureController::class, 'deleteImage']);
     Route::apiResource('users', UserController::class);
+    Route::get('/support-sessions', [StructureController::class, 'supportSessions']);
 });

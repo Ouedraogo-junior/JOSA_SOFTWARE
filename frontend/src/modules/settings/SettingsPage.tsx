@@ -5,6 +5,7 @@ import { TemplatesTab } from '../documents/TemplatesTab'
 import { litigations, staff } from '../administrative/configs'
 import { AlertsTab } from './AlertsTab'
 import { pieceTypes, users } from './configs'
+import { SupportAccessCard } from './SupportAccessCard'
 import { ListsTab } from './ListsTab'
 import { RatesTab } from './RatesTab'
 import { StructureTab } from './StructureTab'
@@ -68,7 +69,12 @@ export function SettingsPage() {
           <ResourcePage key="piece-types" config={pieceTypes} embedded />
         </div>
       )}
-      {tab === 'utilisateurs' && <ResourcePage key="users" config={users} embedded />}
+      {tab === 'utilisateurs' && (
+        <>
+          <ResourcePage key="users" config={users} embedded />
+          <SupportAccessCard />
+        </>
+      )}
     </div>
   )
 }

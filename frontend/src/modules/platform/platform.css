@@ -1,0 +1,209 @@
+/* ----- Espace Superadmin ----- */
+.platform {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.platform-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(10px + var(--safe-top)) 18px 10px;
+  background: var(--brand, #0b2d63);
+  color: #fff;
+}
+
+.platform-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.platform-brand > div {
+  display: grid;
+}
+
+.platform-brand span:not(.platform-ic) {
+  font-size: 12.5px;
+  opacity: 0.8;
+}
+
+.platform-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 14%);
+}
+
+.platform-top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.platform-top .btn {
+  background: rgb(255 255 255 / 12%);
+  border-color: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+
+.platform-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 16px calc(32px + var(--safe-bottom));
+}
+
+.platform-main .tabs {
+  margin-bottom: 16px;
+}
+
+.platform-main .tab .icon {
+  vertical-align: -3px;
+}
+
+.pf-grid {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 900px) {
+  .pf-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pf-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  align-content: start;
+}
+
+.pf-card.is-off {
+  opacity: 0.75;
+}
+
+.pf-card-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-card-h .grow {
+  display: grid;
+  min-width: 0;
+}
+
+.pf-logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  color: #fff;
+  font-weight: 800;
+  text-transform: uppercase;
+  overflow: hidden;
+  flex: none;
+}
+
+.pf-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.pf-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+
+.pf-stats div {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.pf-stats dt {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.pf-stats dd {
+  margin: 0;
+  font-weight: 750;
+  font-size: 17px;
+}
+
+.pf-meta {
+  margin: 0;
+}
+
+.pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pf-password {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.pf-password p {
+  margin: 4px 0 0;
+}
+
+/* Bandeau du mode support dans l'application */
+.support-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #fff4d6;
+  border-bottom: 1px solid #f3d27a;
+  color: #6b4d00;
+  font-size: 13.5px;
+}
+
+.support-banner .btn {
+  min-height: 32px;
+}
+
+.first-password {
+  width: min(460px, 100%);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.support-access {
+  margin-top: 16px;
+}
+
+.support-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.support-list li {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}

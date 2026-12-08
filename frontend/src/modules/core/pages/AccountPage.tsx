@@ -5,6 +5,7 @@ import { FormFields } from '../../../shared/ui/form/FormFields'
 import type { FieldDef, Values } from '../../../shared/ui/form/fields'
 import { useToast } from '../../../shared/ui/Toast'
 import { useSession } from '../auth/session'
+import { NotificationSettings } from './NotificationSettings'
 
 const FIELDS: FieldDef[] = [
   { name: 'current_password', label: 'Mot de passe actuel', type: 'password', required: true, autoComplete: 'current-password', wide: true },
@@ -52,6 +53,7 @@ export function AccountPage() {
           <dt>Rôle</dt><dd>{structure?.role === 'admin' ? 'Administrateur' : 'Agent'} — {structure?.name}</dd>
         </dl>
       </section>
+      {user && <NotificationSettings userId={user.id} />}
       <form className="card account-card" onSubmit={submit} noValidate>
         <h2>Changer de mot de passe</h2>
         <FormFields fields={FIELDS} values={values} errors={errors}

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Paiement reçu du client : compté après validation par l'administrateur. */
+/* Sans structure_id : toute requête directe passe par whereHas('order') (filtre de la structure active). */
 class OrderReceipt extends Model
 {
     public const MODES = ['Virement', 'Chèque', 'Espèces', 'Mobile money'];

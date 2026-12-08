@@ -64,7 +64,7 @@ class MarketDashboard
             'success_rate' => $won + $lost ? (int) round($won / ($won + $lost) * 100) : null,
             'unpaid_invoices' => $unpaid,
             'pending_registrations' => Market::whereNotNull('registration_on')->whereNull('registration_validated_at')->count(),
-            'pending_receipts' => MarketReceipt::whereNull('validated_at')->count(),
+            'pending_receipts' => MarketReceipt::whereHas('market')->whereNull('validated_at')->count(),
             'current' => $current,
         ];
     }

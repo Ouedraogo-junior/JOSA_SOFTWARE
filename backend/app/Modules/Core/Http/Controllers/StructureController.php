@@ -3,11 +3,13 @@
 namespace App\Modules\Core\Http\Controllers;
 
 use App\Modules\Core\Models\Structure;
+use App\Modules\Core\Models\SupportSession;
 use App\Modules\Core\Support\CurrentStructure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /**
  * Fiche de la structure active : identité, signataire, couleurs, logo.
@@ -25,7 +27,7 @@ class StructureController extends Controller
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
             'acronym' => ['nullable', 'string', 'max:40'],
             'legal_form' => ['nullable', 'string', 'max:40'],
             'rccm' => ['nullable', 'string', 'max:60'],
@@ -42,6 +44,9 @@ class StructureController extends Controller
             'signatory_id_number' => ['nullable', 'string', 'max:60'],
             'brand_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'accent_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'letterhead_mode' => ['sometimes', 'nullable', Rule::in(['generated', 'image'])],
+            'letterhead_template' => ['sometimes', Rule::in(Structure::LETTERHEAD_TEMPLATES)],
+            'letterhead_tagline' => ['sometimes', 'nullable', 'string', 'max:600'],
         ], [
             'brand_color.regex' => 'Couleur au format #RRGGBB.',
             'accent_color.regex' => 'Couleur au format #RRGGBB.',
@@ -91,6 +96,16 @@ class StructureController extends Controller
         return Storage::disk('public')->response($path, null, ['Cache-Control' => 'public, max-age=31536000, immutable']);
     }
 
+    /** Accès du support FasoDev à cette structure (transparence pour l'administrateur). */
+    public function supportSessions(): JsonResponse
+    {
+        return response()->json(['data' => SupportSession::with('user:id,name')->where('structure_id', $this->current->id())
+            ->latest('started_at')->limit(50)->get()->map(fn (SupportSession $s) => [
+                'id' => $s->id, 'user' => $s->user->name, 'reason' => $s->reason, 'started_at' => $s->started_at->toIso8601String(),
+                'ended_at' => $s->endedAt()?->toIso8601String(), 'open' => $s->isOpen(),
+            ])->values()]);
+    }
+
     /** Retire une image de la structure. */
     public function deleteImage(string $kind): JsonResponse
     {
@@ -99,6 +114,9 @@ class StructureController extends Controller
         if ($structure->{$column}) {
             Storage::disk(in_array($kind, self::PUBLIC_IMAGES, true) ? 'public' : 'local')->delete($structure->{$column});
             $structure->update([$column => null]);
+            if (in_array($kind, ['header', 'footer'], true) && ! $structure->header_path && ! $structure->footer_path) {
+                $structure->update(['letterhead_mode' => null]);
+            }
         }
 
         return response()->json($this->transform($structure->fresh()));
@@ -124,6 +142,8 @@ class StructureController extends Controller
 
         $structure->update([
             $column => $request->file('image')->store('structures/'.$structure->id.'/branding', $disk),
+            // Un en-tête ou un pied de page importé devient le papier à en-tête utilisé.
+            ...(in_array($kind, ['header', 'footer'], true) ? ['letterhead_mode' => 'image'] : []),
         ]);
 
         return response()->json($this->transform($structure->fresh()));
@@ -134,8 +154,9 @@ class StructureController extends Controller
         return $s->only([
             'id', 'name', 'acronym', 'legal_form', 'rccm', 'ifu', 'bank_account', 'address', 'city', 'phone', 'email',
             'signatory_name', 'signatory_title', 'signatory_birth_place', 'signatory_id_number',
-            'brand_color', 'accent_color',
+            'brand_color', 'accent_color', 'letterhead_template', 'letterhead_tagline',
         ]) + [
+            'letterhead_mode' => $s->letterheadMode(),
             'signatory_birth_date' => $s->signatory_birth_date?->toDateString(),
             'logo_url' => $s->logoUrl(),
             'has_signature' => (bool) $s->signature_path,

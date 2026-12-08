@@ -11,12 +11,14 @@ export interface AlertItem {
   link: string | null
 }
 
-/** Alertes de la structure (pièces, dépenses à valider…), rafraîchies toutes les 2 minutes. */
+/** Alertes de la structure (pièces, dépenses à valider…), rafraîchies chaque minute. */
 export function useAlerts() {
   return useQuery({
     queryKey: ['/alerts'],
     queryFn: async () => (await api.get<{ data: AlertItem[] }>('/alerts')).data.data,
-    refetchInterval: 120_000,
+    refetchInterval: 60_000,
+    // Onglet en arrière-plan : on continue à vérifier, pour le son et la notification.
+    refetchIntervalInBackground: true,
     staleTime: 30_000,
   })
 }

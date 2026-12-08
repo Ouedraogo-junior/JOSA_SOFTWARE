@@ -29,7 +29,7 @@ class MarketAlerts
             return [];
         }
 
-        return MarketReceipt::with('market.authority:id,name,acronym')->whereNull('validated_at')->orderBy('received_on')->get()
+        return MarketReceipt::with('market.authority:id,name,acronym')->whereHas('market')->whereNull('validated_at')->orderBy('received_on')->get()
             ->map(fn (MarketReceipt $r) => [
                 'key' => "markets.receipt.{$r->id}",
                 'icon' => 'wallet',
