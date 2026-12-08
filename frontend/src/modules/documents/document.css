@@ -230,11 +230,19 @@ body.doc-open {
 .paper-frame {
   width: 100%;
   border-collapse: collapse;
+  /* À l'écran, la feuille fait au moins un A4 : le pied de page reste en bas, même pour un document court. */
+  height: 297mm;
 }
 
 .paper-frame > thead td,
 .paper-frame > tfoot td {
   padding: 0;
+  height: 1px;
+  vertical-align: bottom;
+}
+
+.paper-frame > thead td {
+  vertical-align: top;
 }
 
 .paper-body {
@@ -592,6 +600,9 @@ body.doc-open {
   }
   .papers {
     display: block;
+  }
+  .paper-frame {
+    height: auto;
   }
   .paper {
     width: 210mm;
