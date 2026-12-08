@@ -887,3 +887,41 @@ body.doc-open {
   color: #444;
   margin-bottom: 12px;
 }
+
+/* ----- Bordereau de livraison ----- */
+.dn-table tr.dn-none td {
+  color: #888;
+}
+
+.dn-signs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 22px;
+  break-inside: avoid;
+}
+
+.dn-signs > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1px solid #d9dee6;
+  border-radius: 4px;
+}
+
+.dn-signs span:last-child {
+  color: #777;
+  font-size: 9pt;
+}
+
+.dn-table td:nth-child(n + 3),
+.dn-table th:nth-child(n + 3) {
+  text-align: center;
+}
+
+.dn-table td:nth-child(n + 7),
+.dn-table th:nth-child(n + 7) {
+  text-align: right;
+}

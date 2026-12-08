@@ -45,7 +45,7 @@ export interface DocCatalogEntry {
   title: string
   step: string
   kind: 'letter' | 'table' | 'bundle'
-  scope: 'lot' | 'staff' | null
+  scope: 'lot' | 'staff' | 'delivery' | null
   saved: (number | null)[]
 }
 
@@ -54,6 +54,9 @@ export interface MarketDocs {
   lots: { id: number; name: string }[]
   staff: { id: number; full_name: string; position: string | null }[]
   technical_pieces: string[]
+  deliveries: { id: number; number: string; delivered_on: string }[]
+  invoice_number: string | null
+  proforma_number: string | null
 }
 
 export interface FieldCatalog {
@@ -107,4 +110,4 @@ export const docUrl = (marketId: number, type: string, params: Record<string, st
   `/marches/public/${marketId}/documents${docSearch(type, params)}`
 
 /** Paramètres de la fenêtre, retirés à sa fermeture. */
-export const DOC_PARAMS = ['doc', 'lot', 'staff', 'date']
+export const DOC_PARAMS = ['doc', 'lot', 'staff', 'delivery', 'date']

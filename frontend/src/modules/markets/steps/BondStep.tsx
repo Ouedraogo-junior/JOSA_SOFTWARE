@@ -112,7 +112,7 @@ export function BondStep({ market: m }: { market: MarketDetail }) {
 }
 
 /** « + Ajouter une autre banque… » de la maquette : ouvert à tous, la banque rejoint la liste. */
-function QuickBank({ onAdded, onCancel }: { onAdded: (id: number) => void; onCancel: () => void }) {
+export function QuickBank({ onAdded, onCancel }: { onAdded: (id: number) => void; onCancel: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [name, setName] = useState('')

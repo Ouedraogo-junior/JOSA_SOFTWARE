@@ -23,7 +23,7 @@ class MarketDocumentController extends Controller
 
     public function index(string $id): JsonResponse
     {
-        $market = Market::with('lots:id,market_id,name')->findOrFail($id);
+        $market = Market::with(['lots:id,market_id,name', 'deliveries:id,market_id,number,delivered_on'])->findOrFail($id);
         $saved = MarketDocument::where('market_id', $market->id)->get(['type', 'scope_id']);
 
         return response()->json([
@@ -34,14 +34,17 @@ class MarketDocumentController extends Controller
             'lots' => $market->lots->map(fn ($l) => ['id' => $l->id, 'name' => $l->name])->values(),
             'staff' => StaffMember::where('active', true)->orderBy('id')->get(['id', 'full_name', 'position']),
             'technical_pieces' => $market->technical_pieces ?? [],
+            'deliveries' => $market->deliveries->map(fn ($d) => ['id' => $d->id, 'number' => $d->number, 'delivered_on' => $d->delivered_on->toDateString()])->values(),
+            'invoice_number' => $market->invoice_number,
+            'proforma_number' => $market->proforma_number,
         ]);
     }
 
     public function show(Request $request, string $id, string $type): JsonResponse
     {
-        $request->validate(['lot' => ['nullable', 'integer'], 'staff' => ['nullable', 'integer'], 'date' => ['nullable', 'date']]);
+        $request->validate(['lot' => ['nullable', 'integer'], 'staff' => ['nullable', 'integer'], 'delivery' => ['nullable', 'integer'], 'date' => ['nullable', 'date']]);
         $market = Market::findOrFail($id);
-        $doc = $this->renderer->render($market, $type, $request->integer('lot') ?: null, $request->integer('staff') ?: null, $request->query('date'));
+        $doc = $this->renderer->render($market, $type, $request->integer('lot') ?: null, $request->integer('staff') ?: null, $request->query('date'), $request->integer('delivery') ?: null);
         $s = $this->current->get();
         $values = $this->renderer->values($market);
 

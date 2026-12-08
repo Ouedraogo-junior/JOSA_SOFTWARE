@@ -49,6 +49,8 @@ class SettingsService
             'payment_late_days' => 60,     // facture non payée après ce délai
             'retention_on' => true,
             'retention_days' => 30,        // avant la date de restitution de la retenue de garantie
+            'repayment_on' => true,
+            'repayment_days' => 15,        // avant l'échéance de remboursement d'un prêt ou préfinancement
         ],
     ];
 
@@ -78,6 +80,8 @@ class SettingsService
         'alerts.execution_on' => ['boolean'],
         'alerts.execution_end_days' => ['integer', 'min:0', 'max:365'],
         'alerts.validation_on' => ['boolean'],
+        'alerts.repayment_on' => ['boolean'],
+        'alerts.repayment_days' => ['integer', 'min:0', 'max:365'],
         'alerts.payment_on' => ['boolean'],
         'alerts.payment_late_days' => ['integer', 'min:0', 'max:365'],
         'alerts.retention_on' => ['boolean'],

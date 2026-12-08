@@ -4,6 +4,7 @@ namespace App\Modules\Markets\Services;
 
 use App\Modules\Administrative\Services\AdminPieceOverview;
 use App\Modules\Core\Support\CurrentStructure;
+use App\Modules\Expenses\Models\Expense;
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBid;
 use App\Modules\Markets\Models\MarketItem;
@@ -21,6 +22,8 @@ class MarketPresenter
         'bond.bank:id,name', 'bond.salutation:id,name', 'bond.file', 'bond.specsFile', 'bond.templateFile', 'bond.noticeFile',
         'receiptFile', 'dispatchFile', 'bids.competitor:id,name', 'adminPieces',
         'appealFile', 'contractFile', 'serviceOrderFile', 'registrationValidator:id,name',
+        'fundingBank:id,name', 'fundingFile', 'receptionPvFile', 'deliveries.lines', 'deliveries.signedFile',
+        'receipts.file', 'receipts.validator:id,name',
     ];
 
     public function __construct(private CurrentStructure $current) {}
@@ -49,9 +52,19 @@ class MarketPresenter
             'offer_amount' => $m->amounts($m->totalHt())['offer'],
             'budget' => $m->budget,
             'execution_end' => $m->executionEnd()?->toDateString(),
-            'execution_days_left' => $m->isDone('execution') ? null : $m->executionDaysLeft(),
+            'execution_days_left' => $m->isDone('execution') || $m->reception_pv_on ? null : $m->executionDaysLeft(),
             'created_at' => $m->created_at?->toIso8601String(),
         ];
+    }
+
+    /** Dépenses créées par le logiciel pour ce marché, par catégorie : leur état s'affiche à côté de la saisie. */
+    private function autoExpenses(Market $m): array|\stdClass
+    {
+        return Expense::with('category:id,code')
+            ->where('source_type', $m->getMorphClass())->where('source_id', $m->id)->where('is_auto', true)
+            ->get(['id', 'expense_category_id', 'amount', 'status'])
+            ->mapWithKeys(fn (Expense $e) => [$e->category->code => ['id' => $e->id, 'amount' => $e->amount, 'status' => $e->status]])
+            ->all() ?: new \stdClass;
     }
 
     /** Les pièces exigées, leur état dans le dossier de la structure et leur remise à l'autorité. */
@@ -100,6 +113,7 @@ class MarketPresenter
     {
         $isAdmin = $this->current->isAdmin();
         $bond = $m->bond;
+        $delivered = $m->deliveredQuantities();
 
         return $this->summary($m) + [
             'contracting_authority_id' => $m->contracting_authority_id,
@@ -124,7 +138,8 @@ class MarketPresenter
                 'position' => $l->position,
                 'name' => $l->name,
                 'result' => $l->result,
-                'items' => $l->items->map(fn (MarketItem $i) => $i->toArray() + ['total_ht' => $i->totalHt(), 'awarded_total' => $i->awardedTotal()])->values(),
+                'items' => $l->items->map(fn (MarketItem $i) => $i->toArray() + ['total_ht' => $i->totalHt(), 'awarded_total' => $i->awardedTotal(),
+                    'delivered_quantity' => $delivered[$i->id] ?? 0])->values(),
                 'totals' => $m->amounts($l->totalHt()),
                 'awarded_totals' => $m->amounts($l->awardedHt()),
             ])->values(),
@@ -164,6 +179,42 @@ class MarketPresenter
                 'validated_at' => $m->registration_validated_at?->toIso8601String(),
                 'validated_by' => $m->registrationValidator?->name,
             ],
+            'funding_origin' => $m->funding_origin,
+            'funding_origins' => Market::FUNDING_ORIGINS,
+            'funding_bank_id' => $m->funding_bank_id,
+            'funding_bank' => $m->fundingBank?->only(['id', 'name']),
+            'funding_amount' => $m->funding_amount,
+            'funding_on' => $m->funding_on?->toDateString(),
+            'funding_file_id' => $m->funding_file_id,
+            'funding_file' => $m->fundingFile,
+            'funding_rate' => $m->funding_rate,
+            'funding_months' => $m->funding_months,
+            'funding_fees' => $m->funding_fees,
+            'funding_repayment_on' => $m->funding_repayment_on?->toDateString(),
+            'funding_interest' => $m->fundingInterest(),
+            'execution_type' => $m->execution_type,
+            'execution_external' => $m->execution_external ?: new \stdClass,
+            'technical_reception_on' => $m->technical_reception_on?->toDateString(),
+            'reception_on' => $m->reception_on?->toDateString(),
+            'reception_pv_on' => $m->reception_pv_on?->toDateString(),
+            'reception_pv_file_id' => $m->reception_pv_file_id,
+            'reception_pv_file' => $m->receptionPvFile,
+            'deliveries' => $m->deliveries->map(fn ($d) => [
+                'id' => $d->id, 'number' => $d->number, 'delivered_on' => $d->delivered_on->toDateString(), 'place' => $d->place,
+                'receiver' => $d->receiver, 'signed_file_id' => $d->signed_file_id, 'signed_file' => $d->signedFile,
+                'lines' => $d->lines->map(fn ($l) => ['item_id' => $l->market_item_id, 'quantity' => $l->quantity])->values(),
+            ])->values(),
+            'invoice_number' => $m->invoice_number,
+            'invoice_date' => $m->invoice_date?->toDateString(),
+            'delay_days' => $m->delayDays(),
+            'settlement' => $m->settlement(),
+            'receipts' => $m->receipts->map(fn ($r) => $r->only(['id', 'kind', 'amount', 'mode', 'reference', 'file_id']) + [
+                'received_on' => $r->received_on->toDateString(), 'file' => $r->file,
+                'validated_at' => $r->validated_at?->toIso8601String(), 'validated_by' => $r->validator?->name,
+            ])->values(),
+            'margin' => $isAdmin ? $m->margin() : null,
+            'auto_expenses' => $this->autoExpenses($m),
+            'closed_at' => $m->closed_at?->toIso8601String(),
             'competitor_history' => $this->competitorHistory($m),
             'can_delete' => $isAdmin,
         ];

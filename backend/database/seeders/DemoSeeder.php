@@ -285,6 +285,68 @@ class DemoSeeder extends Seeder
             'contract_returned_on' => $today->copy()->subDays(32), 'service_order_on' => $today->copy()->subDays(32),
             'registration_on' => $today->copy()->subDay(), 'registration_duty' => 6000,
         ]);
+
+        // 5. DRS du Centre-Est : marché exécuté (gants commandés en Malaisie), prêt bancaire, livré en deux fois
+        // avec 4 jours de retard, facturé ; un paiement partiel validé et un encaissement à valider.
+        $drs = $make([
+            'title' => 'Fourniture de matériels de protection et de soins au profit de la DRS du Centre-Est',
+            'procedure_type_id' => $procedure('Demande de prix'), 'contracting_authority_id' => $authority('DRS-CE'),
+            'notice_reference' => 'N°2026-05/MS/SG/DRS-CE/DAF', 'notice_date' => $today->copy()->subDays(170),
+            'review' => 'RMP N°4302, page 12', 'funding_source' => "Budget de l'État, gestion 2026",
+            'file_price' => 20000, 'budget' => 8500000, 'bond_amount' => 200000, 'execution_days' => 30,
+            'deposit_deadline' => $today->copy()->subDays(150)->setTime(9, 0), 'amounts_mode' => 'HTVA',
+            'purchased_on' => $today->copy()->subDays(165), 'purchase_amount' => 20000,
+            'submitted_at' => $today->copy()->subDays(150)->setTime(8, 45), 'submission_place' => 'DAF de la DRS-CE, Tenkodogo',
+        ], [['Lot unique', [["Gants d'examen non stériles", 1500, '30 jours'], ['Compresses stériles 10 x 10', 600, '30 jours']]]],
+            ['achat', 'caution', 'financiere', 'technique', 'soumission', 'resultat', 'contrat', 'enregistrement', 'financement', 'execution']);
+        $drs->lots()->update(['result' => 'retenu']);
+        $drs->load('lots.items');
+        $numbers = app(DocumentNumbers::class);
+        $os = $today->copy()->subDays(110);
+        $drs->update([
+            'proforma_number' => $numbers->next('proforma'), 'proforma_date' => $today->copy()->subDays(125),
+            'contract_received_on' => $os->copy()->subDays(6), 'contract_sent_on' => $os->copy()->subDays(4),
+            'contract_returned_on' => $os, 'service_order_on' => $os,
+            'registration_on' => $os->copy()->addDay(), 'registration_duty' => 6000,
+            'funding_origin' => 'pret', 'funding_bank_id' => $bank('Coris Bank International'), 'funding_amount' => 5000000,
+            'funding_on' => $os->copy()->addDays(2), 'funding_rate' => 9, 'funding_months' => 6, 'funding_fees' => 50000,
+            'funding_repayment_on' => $today->copy()->addDays(10),
+            'execution_type' => 'exterieure',
+            'execution_external' => [
+                'supplier' => ['name' => 'Supermax Healthcare', 'country' => 'Malaisie', 'proforma' => 'SMX-PI-2026-0418', 'currency' => 'USD', 'currency_amount' => 4100, 'amount' => 2450000, 'lead_time' => '3 semaines'],
+                'transport' => ['mode' => 'Bateau puis route', 'forwarder' => 'SDV Burkina', 'amount' => 620000],
+                'customs' => ['declarant' => 'SDV Burkina', 'amount' => 380000, 'documents' => 'DAU, BL maritime'],
+                'delivery' => ['place' => 'Magasin de la DRS-CE, Tenkodogo', 'condition' => 'Bon état'],
+            ],
+            'technical_reception_on' => $today->copy()->subDays(74), 'reception_on' => $today->copy()->subDays(73),
+            'reception_pv_on' => $today->copy()->subDays(72),
+            'invoice_number' => $numbers->next('invoice'), 'invoice_date' => $today->copy()->subDays(70),
+        ]);
+        $items = $drs->lots->first()->items;
+        foreach ([[85, [900, 600]], [76, [600, 0]]] as [$ago, $quantities]) {
+            $delivery = $drs->deliveries()->create([
+                'number' => $numbers->next('delivery'), 'delivered_on' => $today->copy()->subDays($ago),
+                'place' => 'Magasin de la DRS-CE, Tenkodogo', 'receiver' => 'M. Ilboudo, magasinier', 'created_by' => $admin,
+            ]);
+            foreach ($items as $k => $item) {
+                if ($quantities[$k] > 0) {
+                    $delivery->lines()->create(['market_item_id' => $item->id, 'quantity' => $quantities[$k]]);
+                }
+            }
+        }
+        $r = $drs->registration();
+        $drs->update(['registration_rate' => $r['rate'], 'registration_total' => $r['total'], 'registration_validated_at' => $os->copy()->addDays(2), 'registration_validated_by' => $admin]);
+        $recorder = app(ExpenseRecorder::class);
+        $approve = fn (?Expense $e, string $status = Expense::APPROVED) => $e?->update(['status' => $status, 'validated_by' => $admin, 'validated_at' => $os->copy()->addDays(3)]);
+        $approve($recorder->syncFor($drs, 'enregistrement', ['label' => 'Enregistrement du marché DRS-CE aux impôts', 'amount' => $r['total'], 'spent_on' => $os->copy()->addDay()->toDateString(), 'beneficiary' => 'Direction Générale des Impôts', 'subject' => $drs]), Expense::PAID);
+        $approve($recorder->syncFor($drs, 'interets', ['label' => 'Intérêts et frais du prêt — DRS-CE', 'amount' => $drs->fundingInterest() + 50000, 'spent_on' => $drs->funding_repayment_on->toDateString(), 'beneficiary' => 'Coris Bank International', 'subject' => $drs]));
+        $approve($recorder->syncFor($drs, 'marchandises', ['label' => 'Achat des fournitures à l’extérieur — Supermax Healthcare (Malaisie)', 'amount' => 2450000, 'spent_on' => $os->copy()->addDays(3)->toDateString(), 'beneficiary' => 'Supermax Healthcare', 'subject' => $drs]), Expense::PAID);
+        $approve($recorder->syncFor($drs, 'transport', ['label' => 'Transport international (Bateau puis route) — DRS-CE', 'amount' => 620000, 'spent_on' => $os->copy()->addDays(20)->toDateString(), 'beneficiary' => 'SDV Burkina', 'subject' => $drs]), Expense::PAID);
+        $approve($recorder->syncFor($drs, 'douane', ['label' => 'Droits et taxes de douane — DRS-CE', 'amount' => 380000, 'spent_on' => $os->copy()->addDays(22)->toDateString(), 'beneficiary' => 'SDV Burkina', 'subject' => $drs]), Expense::PAID);
+        $drs->receipts()->create(['kind' => 'paiement', 'received_on' => $today->copy()->subDays(20), 'amount' => 2500000, 'mode' => 'Virement',
+            'reference' => 'Trésor OP 2026/1143', 'validated_at' => $today->copy()->subDays(19), 'validated_by' => $admin, 'created_by' => $admin]);
+        $drs->receipts()->create(['kind' => 'paiement', 'received_on' => $today->copy()->subDays(2), 'amount' => 1000000, 'mode' => 'Chèque',
+            'reference' => 'Chèque BICIA-B n° 4418207', 'created_by' => $admin]);
     }
 
     /** En-tête et pied de page JOSA, découpés dans le papier à en-tête fourni par le client. */

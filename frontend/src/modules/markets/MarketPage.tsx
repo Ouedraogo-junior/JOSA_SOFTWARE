@@ -16,6 +16,9 @@ import { LockPane, SideCard } from './steps/common'
 import { FinancialStep } from './steps/FinancialStep'
 import { PurchaseStep } from './steps/PurchaseStep'
 import { ContractStep } from './steps/ContractStep'
+import { ExecutionStep } from './steps/ExecutionStep'
+import { FundingStep } from './steps/FundingStep'
+import { PaymentStep } from './steps/PaymentStep'
 import { RegistrationStep } from './steps/RegistrationStep'
 import { ResultStep } from './steps/ResultStep'
 import { SubmissionStep } from './steps/SubmissionStep'
@@ -158,7 +161,7 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
   if (!step.available) {
     return (
       <LockPane icon="info" title={`L'étape « ${step.title} » arrive avec la partie ${step.part}`} action={goCurrent}>
-        Les étapes 1 à 8 sont prêtes. Celle-ci sera livrée dans une prochaine partie du développement.
+        Celle-ci sera livrée dans une prochaine partie du développement.
       </LockPane>
     )
   }
@@ -172,6 +175,9 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
     case 'resultat': return <ResultStep market={m} />
     case 'contrat': return <ContractStep market={m} />
     case 'enregistrement': return <RegistrationStep market={m} />
+    case 'financement': return <FundingStep market={m} />
+    case 'execution': return <ExecutionStep market={m} />
+    case 'paiement': return <PaymentStep market={m} />
     default: return null
   }
 }

@@ -20,12 +20,15 @@ const A4_PX = 794
  * zone de défilement propre, zoom, plein écran, Word, impression / PDF, modification des lettres.
  * La fenêtre est pilotée par l'adresse (?doc=…&lot=…) : elle se rouvre au rechargement et se ferme avec « Retour ».
  */
+const OWN_DATE = ['proforma', 'facture', 'livraison']
+
 export function DocumentWindow({ marketId, type }: { marketId: number; type: string }) {
   const [params, setParams] = useSearchParams()
   const qc = useQueryClient()
   const toast = useToast()
   const lot = params.get('lot') ?? ''
   const staff = params.get('staff') ?? ''
+  const delivery = params.get('delivery') ?? ''
   const date = params.get('date') ?? todayIso()
   const [withSign, setWithSign] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -40,11 +43,11 @@ export function DocumentWindow({ marketId, type }: { marketId: number; type: str
 
   const branding = useBranding()
   const docs = useMarketDocs(marketId)
-  const key = ['/markets', 'doc', String(marketId), type, lot, staff, date]
+  const key = ['/markets', 'doc', String(marketId), type, lot, staff, delivery, date]
   const doc = useQuery({
     queryKey: key,
     queryFn: async () => (await api.get<DocResponse>(`/markets/${marketId}/documents/${type}`,
-      { params: { lot: lot || undefined, staff: staff || undefined, date } })).data,
+      { params: { lot: lot || undefined, staff: staff || undefined, delivery: delivery || undefined, date } })).data,
   })
 
   const close = () => {
@@ -178,10 +181,21 @@ export function DocumentWindow({ marketId, type }: { marketId: number; type: str
                   </select>
                 </label>
               )}
-              <label className="doc-control">
-                <span>Date du document</span>
-                <input type="date" value={date} onChange={(e) => set('date', e.target.value)} disabled={editing} />
-              </label>
+              {scope === 'delivery' && (docs.data?.deliveries.length ?? 0) > 1 && (
+                <label className="doc-control">
+                  <span>Livraison</span>
+                  <select value={delivery || String(docs.data!.deliveries.at(-1)!.id)} onChange={(e) => set('delivery', e.target.value)}>
+                    {docs.data!.deliveries.map((x) => <option key={x.id} value={x.id}>{x.number} du {x.delivered_on.split('-').reverse().join('/')}</option>)}
+                  </select>
+                </label>
+              )}
+              {/* Proforma, facture et bordereau portent leur propre date. */}
+              {!OWN_DATE.includes(type) && (
+                <label className="doc-control">
+                  <span>Date du document</span>
+                  <input type="date" value={date} onChange={(e) => set('date', e.target.value)} disabled={editing} />
+                </label>
+              )}
               {(b.signature_url || b.stamp_url) && (
                 <label className="doc-check">
                   <input type="checkbox" checked={withSign} onChange={(e) => setWithSign(e.target.checked)} /> Signature et cachet

@@ -67,6 +67,7 @@ export interface MarketItem {
   awarded_quantity?: number | null
   awarded_unit_price?: number | null
   awarded_total?: number
+  delivered_quantity?: number
 }
 
 export interface MarketLot {
@@ -167,6 +168,96 @@ export interface MarketDetail extends MarketSummary {
     validated_at: string | null
     validated_by: string | null
   }
+  funding_origin: FundingOrigin | null
+  funding_origins: Record<FundingOrigin, string>
+  funding_bank_id: number | null
+  funding_bank: { id: number; name: string } | null
+  funding_amount: number | null
+  funding_on: string | null
+  funding_file_id: number | null
+  funding_file: StoredFile | null
+  funding_rate: number | null
+  funding_months: number | null
+  funding_fees: number | null
+  funding_repayment_on: string | null
+  funding_interest: number
+  execution_type: 'locale' | 'exterieure'
+  execution_external: ExecutionExternal
+  technical_reception_on: string | null
+  reception_on: string | null
+  reception_pv_on: string | null
+  reception_pv_file_id: number | null
+  reception_pv_file: StoredFile | null
+  deliveries: Delivery[]
+  invoice_number: string | null
+  invoice_date: string | null
+  delay_days: number
+  settlement: Settlement
+  receipts: Receipt[]
+  margin: { receipts: number; expenses: number; margin: number } | null
+  auto_expenses: Record<string, { id: number; amount: number; status: 'pending' | 'approved' | 'paid' | 'rejected' }>
+  closed_at: string | null
+}
+
+export type FundingOrigin = 'fonds_propres' | 'prefinancement' | 'pret' | 'autre'
+
+/** Rubriques de l'exécution extérieure (cahier des charges, étape 10). */
+export interface ExecutionExternal {
+  supplier?: { name?: string; country?: string; proforma?: string; currency?: string; currency_amount?: number; amount?: number; lead_time?: string }
+  transport?: { mode?: string; forwarder?: string; amount?: number; shipped_on?: string; eta?: string }
+  customs?: { declarant?: string; amount?: number; cleared_on?: string; documents?: string }
+  delivery?: { place?: string; arrived_on?: string; condition?: string }
+}
+
+export interface Delivery {
+  id: number
+  number: string
+  delivered_on: string
+  place: string | null
+  receiver: string | null
+  signed_file_id: number | null
+  signed_file: StoredFile | null
+  lines: { item_id: number; quantity: number }[]
+}
+
+export interface Settlement {
+  base: number
+  retention_rate: number
+  retention: number
+  delay_days: number
+  penalty_per_day: number
+  penalty_cap: number
+  penalty_proposed: number
+  penalty: number
+  penalty_overridden: boolean
+  withheld_taxes: number
+  net: number
+  received: number
+  pending: number
+  remaining: number
+  retention_due_on: string | null
+  retention_received: number
+  retention_remaining: number
+}
+
+export interface Receipt {
+  id: number
+  kind: 'paiement' | 'retenue'
+  amount: number
+  mode: string
+  reference: string | null
+  file_id: number | null
+  file: StoredFile | null
+  received_on: string
+  validated_at: string | null
+  validated_by: string | null
+}
+
+export const EXPENSE_STATE: Record<string, { label: string; tone: string }> = {
+  pending: { label: 'Dépense à valider', tone: 'badge-amber' },
+  approved: { label: 'Dépense validée', tone: 'badge-green' },
+  paid: { label: 'Dépense payée', tone: 'badge-green' },
+  rejected: { label: 'Dépense rejetée', tone: 'badge-red' },
 }
 
 export interface Bid {

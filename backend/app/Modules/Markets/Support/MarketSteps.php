@@ -25,9 +25,9 @@ class MarketSteps
         ['key' => 'resultat', 'title' => 'Résultat', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'contrat', 'title' => 'Contrat et OS', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'enregistrement', 'title' => 'Enregistrement', 'blocking' => true, 'admin' => false, 'part' => null],
-        ['key' => 'financement', 'title' => 'Financement', 'blocking' => true, 'admin' => true, 'part' => 8],
-        ['key' => 'execution', 'title' => 'Exécution', 'blocking' => true, 'admin' => true, 'part' => 8],
-        ['key' => 'paiement', 'title' => 'Paiement', 'blocking' => true, 'admin' => true, 'part' => 8],
+        ['key' => 'financement', 'title' => 'Financement', 'blocking' => true, 'admin' => true, 'part' => null],
+        ['key' => 'execution', 'title' => 'Exécution', 'blocking' => true, 'admin' => true, 'part' => null],
+        ['key' => 'paiement', 'title' => 'Paiement', 'blocking' => true, 'admin' => true, 'part' => null],
     ];
 
     /** Statuts de la maquette, selon l'étape en cours. */
@@ -109,7 +109,7 @@ class MarketSteps
         return 'paiement';
     }
 
-    /** Statut affiché, d'après l'étape en cours (les parties suivantes affineront : perdu, clôturé…). */
+    /** Statut affiché, d'après l'étape en cours (perdu, en recours et clôturé sont posés par les étapes 6 et 11). */
     public static function status(string $current): string
     {
         return match (true) {

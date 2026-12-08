@@ -14,6 +14,7 @@ const ALERTS: { on: string; days?: string; label: string; unit?: string; admin?:
   { on: 'validation_on', label: 'Validation en attente (dépenses, enregistrement, encaissements)', admin: true },
   { on: 'payment_on', days: 'payment_late_days', label: 'Paiement en retard', unit: 'jours après la facture' },
   { on: 'retention_on', days: 'retention_days', label: 'Retenue de garantie à réclamer', unit: 'jours avant' },
+  { on: 'repayment_on', days: 'repayment_days', label: 'Échéance de remboursement d’un prêt', unit: 'jours avant' },
 ]
 
 export function AlertsTab() {

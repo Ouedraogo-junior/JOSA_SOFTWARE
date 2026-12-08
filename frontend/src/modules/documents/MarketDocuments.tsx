@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../../shared/ui/Icon'
 import type { MarketDetail } from '../markets/api'
 import { AnnexesButton } from './AnnexesButton'
-import { docSearch, useMarketDocs, type DocCatalogEntry } from './api'
+import { docSearch, useMarketDocs, type DocCatalogEntry, type MarketDocs } from './api'
 import './document.css'
 
-const STEP_LABEL: Record<string, string> = { caution: 'Étape 2', financiere: 'Étape 3', technique: 'Étape 4', resultat: 'Étape 6' }
+const STEP_LABEL: Record<string, string> = { caution: 'Étape 2', financiere: 'Étape 3', technique: 'Étape 4', resultat: 'Étape 6', execution: 'Étape 10' }
 
 /** Onglet Documents d'un marché : offres complètes, puis chaque pièce par étape. */
 export function MarketDocuments({ market: m }: { market: MarketDetail }) {
@@ -14,7 +14,9 @@ export function MarketDocuments({ market: m }: { market: MarketDetail }) {
 
   const all = docs.data.documents
   const bundles = all.filter((d) => d.kind === 'bundle')
-  const byStep = ['caution', 'financiere', 'technique', 'resultat'].map((step) => [step, all.filter((d) => d.step === step && d.kind !== 'bundle')] as const)
+  const byStep = ['caution', 'financiere', 'technique', 'resultat', 'execution']
+    .map((step) => [step, all.filter((d) => d.step === step && d.kind !== 'bundle').flatMap((d) => entries(d, docs.data!))] as const)
+    .filter(([, list]) => list.length > 0)
 
   return (
     <div className="docs-tab">
@@ -36,7 +38,7 @@ export function MarketDocuments({ market: m }: { market: MarketDetail }) {
         <section key={step} className="card step-card">
           <div className="card-h"><h3>{STEP_LABEL[step]}</h3></div>
           <ul className="models-list">
-            {list.flatMap((d) => entries(d, docs.data!.lots)).map((e) => (
+            {list.map((e) => (
               <li key={e.key}>
                 <Icon name={e.kind === 'letter' ? 'edit' : 'doc'} />
                 <b><Link to={{ search: e.search }}>{e.title}</Link></b>
@@ -51,8 +53,18 @@ export function MarketDocuments({ market: m }: { market: MarketDetail }) {
   )
 }
 
-/** Un lien par lot pour les documents par lot. */
-function entries(d: DocCatalogEntry, lots: { id: number; name: string }[]) {
+/** Un lien par lot pour les documents par lot, un par livraison pour les bordereaux de livraison. */
+function entries(d: DocCatalogEntry, data: MarketDocs) {
+  const lots = data.lots
+  if (d.scope === 'delivery') {
+    return data.deliveries.map((x) => ({
+      key: `${d.type}-${x.id}`, title: `${d.title} ${x.number}`, kind: d.kind, search: docSearch(d.type, { delivery: x.id }), saved: false,
+    }))
+  }
+  if (d.type === 'proforma' || d.type === 'facture') {
+    const number = d.type === 'proforma' ? data.proforma_number : data.invoice_number
+    return number ? [{ key: d.type, title: `${d.title} ${number}`, kind: d.kind, search: docSearch(d.type), saved: false }] : []
+  }
   if (d.scope === 'lot' && lots.length > 1) {
     return lots.map((l) => ({
       key: `${d.type}-${l.id}`, title: `${d.title} — ${l.name.split(':')[0]}`, kind: d.kind,

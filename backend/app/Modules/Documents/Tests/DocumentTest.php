@@ -226,7 +226,7 @@ class DocumentTest extends TestCase
 
     public function test_document_inconnu_et_isolation(): void
     {
-        $this->getJson("/api/markets/{$this->market['id']}/documents/facture")->assertNotFound();
+        $this->getJson("/api/markets/{$this->market['id']}/documents/inconnu")->assertNotFound();
         $this->actingIn(Structure::factory()->create())->getJson("/api/markets/{$this->market['id']}/documents/bpf")->assertNotFound();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Modules\Markets\Services;
 
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBond;
+use App\Modules\Markets\Models\MarketReceipt;
 use App\Modules\Settings\Models\AdminPieceType;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Support\Carbon;
@@ -15,7 +16,120 @@ class MarketAlerts
 
     public function all(): array
     {
-        return [...$this->deposits(), ...$this->bonds(), ...$this->piecesToProvide(), ...$this->executions(), ...$this->registrations()];
+        return [
+            ...$this->deposits(), ...$this->bonds(), ...$this->piecesToProvide(), ...$this->executions(), ...$this->registrations(),
+            ...$this->receiptsToValidate(), ...$this->latePayments(), ...$this->retentions(), ...$this->repayments(),
+        ];
+    }
+
+    /** Encaissements saisis, à valider par l'administrateur avant d'être comptés. */
+    private function receiptsToValidate(): array
+    {
+        if (! $this->settings->get('alerts.validation_on')) {
+            return [];
+        }
+
+        return MarketReceipt::with('market.authority:id,name,acronym')->whereNull('validated_at')->orderBy('received_on')->get()
+            ->map(fn (MarketReceipt $r) => [
+                'key' => "markets.receipt.{$r->id}",
+                'icon' => 'wallet',
+                'tone' => 'blue',
+                'admin_only' => true,
+                'title' => 'Encaissement à valider — '.($r->market->authority->acronym ?: $r->market->authority->name),
+                'subtitle' => number_format($r->amount, 0, ',', ' ').' FCFA · '.$r->mode.' du '.$r->received_on->format('d/m/Y'),
+                'link' => "/marches/public/{$r->market_id}/paiement",
+            ])->all();
+    }
+
+    /** Facture définitive non soldée après le délai réglé (60 jours par défaut). */
+    private function latePayments(): array
+    {
+        if (! $this->settings->get('alerts.payment_on')) {
+            return [];
+        }
+        $days = (int) $this->settings->get('alerts.payment_late_days');
+
+        return Market::with(['authority:id,name,acronym', 'lots.items', 'receipts', 'deliveries'])
+            ->whereNotNull('invoice_date')->whereNull('closed_at')
+            ->whereDate('invoice_date', '<=', Carbon::today()->subDays($days))
+            ->get()
+            ->filter(fn (Market $m) => $m->settlement()['remaining'] > 0)
+            ->map(function (Market $m) {
+                $since = (int) $m->invoice_date->diffInDays(Carbon::today());
+
+                return [
+                    'key' => "markets.payment.{$m->id}",
+                    'icon' => 'wallet',
+                    'tone' => 'red',
+                    'admin_only' => true,
+                    'title' => "Paiement attendu depuis {$since} jours — ".($m->authority->acronym ?: $m->authority->name),
+                    'subtitle' => "Facture {$m->invoice_number} · reste ".number_format($m->settlement()['remaining'], 0, ',', ' ').' FCFA',
+                    'link' => "/marches/public/{$m->id}/paiement",
+                ];
+            })->values()->all();
+    }
+
+    /** Retenue de garantie : rappel avant la date de restitution (PV de réception + durée de garantie). */
+    private function retentions(): array
+    {
+        if (! $this->settings->get('alerts.retention_on')) {
+            return [];
+        }
+        $days = (int) $this->settings->get('alerts.retention_days');
+
+        return Market::with(['authority:id,name,acronym', 'lots.items', 'receipts', 'deliveries'])
+            ->whereNotNull('reception_pv_on')
+            ->get()
+            ->map(function (Market $m) use ($days) {
+                $s = $m->settlement();
+                if ($s['retention_remaining'] <= 0 || ! $s['retention_due_on']) {
+                    return null;
+                }
+                $left = (int) Carbon::today()->diffInDays(Carbon::parse($s['retention_due_on']), false);
+                if ($left > $days) {
+                    return null;
+                }
+
+                return [
+                    'key' => "markets.retention.{$m->id}",
+                    'icon' => 'coins',
+                    'tone' => $left < 0 ? 'orange' : 'green',
+                    'admin_only' => true,
+                    'title' => 'Retenue de garantie à réclamer — '.($m->authority->acronym ?: $m->authority->name),
+                    'subtitle' => number_format($s['retention_remaining'], 0, ',', ' ').' FCFA · '
+                        .($left < 0 ? 'restituable depuis le ' : 'restituable le ').Carbon::parse($s['retention_due_on'])->format('d/m/Y'),
+                    'link' => "/marches/public/{$m->id}/paiement",
+                ];
+            })->filter()->values()->all();
+    }
+
+    /** Prêt ou préfinancement : rappel de l'échéance de remboursement. */
+    private function repayments(): array
+    {
+        if (! $this->settings->get('alerts.repayment_on')) {
+            return [];
+        }
+        $days = (int) $this->settings->get('alerts.repayment_days');
+
+        return Market::with(['authority:id,name,acronym', 'fundingBank:id,name'])
+            ->whereNotNull('funding_repayment_on')->whereNull('closed_at')
+            ->whereDate('funding_repayment_on', '<=', Carbon::today()->addDays($days))
+            ->whereDate('funding_repayment_on', '>=', Carbon::today()->subDays(30))
+            ->get()
+            ->map(function (Market $m) {
+                $left = (int) Carbon::today()->diffInDays($m->funding_repayment_on, false);
+                $who = $m->authority->acronym ?: $m->authority->name;
+
+                return [
+                    'key' => "markets.repayment.{$m->id}",
+                    'icon' => 'building',
+                    'tone' => $left < 0 ? 'red' : ($left <= 7 ? 'orange' : 'amber'),
+                    'admin_only' => true,
+                    'title' => $left < 0 ? "Remboursement échu — {$who}" : ($left === 0 ? "Remboursement aujourd'hui — {$who}" : "Remboursement dans {$left} jour(s) — {$who}"),
+                    'subtitle' => ($m->fundingBank?->name ?? 'Banque').' · '.number_format((int) $m->funding_amount, 0, ',', ' ').' FCFA',
+                    'link' => "/marches/public/{$m->id}/financement",
+                ];
+            })->all();
     }
 
     private function deposits(): array
@@ -114,7 +228,7 @@ class MarketAlerts
                     'title' => $left < 0 ? 'Exécution en retard de '.(-$left)." jour(s) — {$who}"
                         : ($left === 0 ? "Fin d'exécution aujourd'hui — {$who}" : "Fin d'exécution dans {$left} jour(s) — {$who}"),
                     'subtitle' => 'Fin prévue le '.$m->executionEnd()->format('d/m/Y'),
-                    'link' => "/marches/public/{$m->id}/contrat",
+                    'link' => "/marches/public/{$m->id}/".($m->isDone('contrat') && $m->isDone('enregistrement') ? 'execution' : 'contrat'),
                 ];
             })->values()->all();
     }

@@ -32,8 +32,11 @@ class DocumentRenderer
     /**
      * @return array{title: string, sections: array<int, array>}
      */
-    public function render(Market $market, string $type, ?int $lotId = null, ?int $staffId = null, ?string $date = null): array
+    private ?int $deliveryId = null;
+
+    public function render(Market $market, string $type, ?int $lotId = null, ?int $staffId = null, ?string $date = null, ?int $deliveryId = null): array
     {
+        $this->deliveryId = $deliveryId;
         $def = DocumentCatalog::get($type) ?? abort(404, 'Document inconnu.');
         $this->date = $date ? Carbon::parse($date) : Carbon::today();
         $market->loadMissing(['authority', 'procedureType', 'lots.items', 'bond.bank', 'bond.salutation']);
@@ -216,7 +219,82 @@ class DocumentRenderer
                 .$m->lots->map(fn ($l) => $this->lotLine($m, $l).$this->specs($l))->implode(''),
             'cv' => $this->cv($staff),
             'proforma' => $this->invoice($m, $v, 'FACTURE PROFORMA', 'facture proforma', $m->proforma_number, $m->proforma_date),
+            'facture' => $m->invoice_number
+                ? $this->invoice($m, $v, 'FACTURE', 'facture', $m->invoice_number, $m->invoice_date)
+                : '<p class="missing">Générez d’abord la facture définitive à l’étape 10.</p>',
+            'livraison' => $this->deliveryNote($m, $v),
         };
+    }
+
+    /**
+     * Bordereau de livraison : quantités commandées (attribuées), livrées par ce bordereau et reste à livrer ;
+     * prix affichés si le paramètre « Bordereau de livraison avec prix » est activé ; deux cadres de signature.
+     */
+    private function deliveryNote(Market $m, array $v): string
+    {
+        $m->loadMissing('deliveries.lines');
+        $delivery = $this->deliveryId ? $m->deliveries->firstWhere('id', $this->deliveryId) : $m->deliveries->last();
+        if (! $delivery) {
+            return '<p class="missing">Aucune livraison enregistrée : saisissez-la à l’étape 10.</p>';
+        }
+        $prices = (bool) $this->settings->get('documents.delivery_note_prices');
+        $before = [];
+        foreach ($m->deliveries as $d) {
+            if ($d->id === $delivery->id) {
+                break;
+            }
+            foreach ($d->lines as $l) {
+                $before[$l->market_item_id] = ($before[$l->market_item_id] ?? 0) + $l->quantity;
+            }
+        }
+        $now = $delivery->lines->pluck('quantity', 'market_item_id');
+        $a = $m->authority;
+        $n = 0;
+        $total = 0;
+        $cols = $prices ? 8 : 6;
+        $multi = $m->wonLots()->count() > 1;
+        $rows = $m->wonLots()->map(function (MarketLot $lot) use ($m, $multi, $before, $now, $prices, $cols, &$n, &$total) {
+            $lines = $lot->items->map(function (MarketItem $i) use ($before, $now, $prices, &$n, &$total) {
+                $ordered = $i->awardedQuantity();
+                $qty = (float) ($now[$i->id] ?? 0);
+                $left = $ordered - ($before[$i->id] ?? 0) - $qty;
+                if ($qty <= 0 && $left <= 0) {
+                    return '';
+                }
+                $n++;
+                $line = (int) round($qty * $i->awardedUnitPrice());
+                $total += $line;
+
+                return '<tr'.($qty <= 0 ? ' class="dn-none"' : '').'><td class="c">'.$n.'</td><td>'.e($i->designation).'</td><td class="c">'.e((string) $i->unit).'</td>'
+                    .'<td class="c">'.$this->qty($ordered).'</td><td class="c"><b>'.$this->qty($qty).'</b></td><td class="c">'.($left > 0 ? $this->qty($left) : '—').'</td>'
+                    .($prices ? '<td class="r">'.$this->money($i->awardedUnitPrice()).'</td><td class="r">'.$this->money($line).'</td>' : '').'</tr>';
+            })->implode('');
+
+            return ($multi && $lines ? '<tr class="inv-lot"><td colspan="'.$cols.'">'.$this->lotLabel($m, $lot, true).'</td></tr>' : '').$lines;
+        })->implode('');
+
+        $s = $this->current->get();
+        $place = $delivery->place ?: ($a->city ?: $a->name);
+
+        return '<div class="inv dn">'
+            .'<div class="inv-head"><div class="inv-title"><span>BORDEREAU DE LIVRAISON</span><b>N° '.e($delivery->number).'</b></div>'
+            .'<div class="inv-meta"><div><span>Date</span><b>'.e($delivery->delivered_on->format('d/m/Y')).'</b></div>'
+            .'<div><span>Lieu</span><b>'.e($place).'</b></div></div></div>'
+            .'<div class="inv-parties"><div class="inv-box"><span class="inv-label">Destinataire</span><b>'.e($a->name).($a->acronym ? ' ('.e($a->acronym).')' : '').'</b>'
+            .($a->city ? '<span>'.e($a->city).'</span>' : '').'</div>'
+            .'<div class="inv-box"><span class="inv-label">Objet</span><b>'.e($m->title).'</b>'
+            .($m->notice_reference ? '<span>'.e($v['avis_libelle']).' '.e($m->notice_reference).'</span>' : '')
+            .($m->service_order_on ? '<span>Ordre de service du '.e($m->service_order_on->format('d/m/Y')).'</span>' : '')
+            .($m->proforma_number ? '<span>Proforma '.e($m->proforma_number).'</span>' : '').'</div></div>'
+            .'<table class="inv-table dn-table"><thead><tr><th style="width:6%">N°</th><th>Désignation</th><th style="width:15%">Conditionnement</th>'
+            .'<th style="width:11%">Commandé</th><th style="width:11%">Livré</th><th style="width:11%">Reste</th>'
+            .($prices ? '<th style="width:12%">Prix unit.</th><th style="width:13%">Montant</th>' : '').'</tr></thead>'
+            .'<tbody>'.($rows ?: $this->emptyRow($cols)).'</tbody></table>'
+            .($prices ? '<div class="inv-totals"><div class="inv-net"><span>Valeur livrée (HTVA)</span><b>'.$this->money($total).' FCFA</b></div></div>' : '')
+            .'<div class="dn-signs"><div><span class="inv-label">Le fournisseur</span><b>'.e($s->acronym ?: $s->name).'</b>'
+            .'<span>'.e($s->signatory_name ?? '').'</span></div>'
+            .'<div><span class="inv-label">Le réceptionnaire</span><b>'.e($delivery->receiver ?? '').'</b><span>Nom, date, signature et cachet</span></div></div>'
+            .'</div>';
     }
 
     /**

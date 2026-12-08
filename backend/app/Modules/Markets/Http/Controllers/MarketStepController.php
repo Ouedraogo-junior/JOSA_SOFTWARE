@@ -9,6 +9,7 @@ use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBond;
 use App\Modules\Markets\Services\MarketPresenter;
 use App\Modules\Markets\Support\MarketSteps;
+use App\Modules\Settings\Models\Bank;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -47,6 +48,9 @@ class MarketStepController extends Controller
                 'resultat' => $this->result($request, $market, $complete),
                 'contrat' => $this->contract($request, $market, $complete),
                 'enregistrement' => $this->registration($request, $market, $complete),
+                'financement' => $this->funding($request, $market, $complete),
+                'execution' => $this->execution($request, $market, $complete),
+                'paiement' => $this->payment($request, $market, $complete),
             };
             if ($complete) {
                 $market->complete($step);
@@ -309,6 +313,168 @@ class MarketStepController extends Controller
         if ($complete) {
             throw ValidationException::withMessages(['registration_on' => "L'enregistrement doit d'abord être validé par l'administrateur."]);
         }
+    }
+
+    /**
+     * Étape 9 : origine des fonds, banque, montant accordé, date, accord joint.
+     * Prêt ou préfinancement : taux, durée et frais ; les intérêts et frais deviennent une dépense du marché
+     * (soumise à validation), et l'échéance de remboursement déclenche un rappel.
+     */
+    private function funding(Request $request, Market $market, bool $complete): void
+    {
+        $loan = in_array($request->input('funding_origin'), ['pret', 'prefinancement'], true);
+        $data = $request->validate([
+            'funding_origin' => [$complete ? 'required' : 'nullable', Rule::in(array_keys(Market::FUNDING_ORIGINS))],
+            'funding_bank_id' => [$complete && $loan ? 'required' : 'nullable', Rule::exists('banks', 'id')->where('structure_id', $this->current->id())],
+            'funding_amount' => [$complete ? 'required' : 'nullable', 'integer', 'min:0', 'max:999999999999'],
+            'funding_on' => [$complete ? 'required' : 'nullable', 'date'],
+            'funding_file_id' => ['nullable', $this->fileRule()],
+            'funding_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'funding_months' => ['nullable', 'integer', 'min:0', 'max:360'],
+            'funding_fees' => ['nullable', 'integer', 'min:0', 'max:999999999'],
+            'funding_repayment_on' => ['nullable', 'date', 'after_or_equal:funding_on'],
+        ], [
+            'funding_bank_id.required' => 'Choisissez la banque qui accorde le prêt ou le préfinancement.',
+            'funding_repayment_on.after_or_equal' => "L'échéance ne peut pas précéder la date de financement.",
+        ], [
+            'funding_origin' => 'origine des fonds', 'funding_bank_id' => 'banque', 'funding_amount' => 'montant accordé',
+            'funding_on' => 'date de financement', 'funding_file_id' => 'accord de la banque', 'funding_rate' => "taux d'intérêt",
+            'funding_months' => 'durée', 'funding_fees' => 'frais de dossier', 'funding_repayment_on' => 'échéance de remboursement',
+        ]);
+
+        if (! $loan) {
+            // Sans prêt, pas d'intérêts ni d'échéance ; la banque reste possible pour « Autre ».
+            $data = array_merge($data, ['funding_rate' => null, 'funding_months' => null, 'funding_fees' => null, 'funding_repayment_on' => null]);
+            if (($data['funding_origin'] ?? null) === 'fonds_propres') {
+                $data['funding_bank_id'] = null;
+            }
+        }
+        $market->fill($data);
+
+        $bank = $market->funding_bank_id ? Bank::whereKey($market->funding_bank_id)->value('name') : null;
+        $what = $market->funding_origin === 'pret' ? 'du prêt' : 'du préfinancement';
+        $this->recorder->syncFor($market, 'interets', [
+            'label' => "Intérêts et frais {$what} — ".$this->who($market),
+            'amount' => $market->fundingInterest() + (int) ($market->funding_fees ?? 0),
+            'spent_on' => ($market->funding_repayment_on ?? $market->funding_on ?? now())->toDateString(),
+            'beneficiary' => $bank,
+            'subject' => $market,
+        ]);
+    }
+
+    /**
+     * Étape 10 : exécution locale ou extérieure (fournisseur, transport, douane : chaque coût devient une dépense
+     * à valider), livraisons (/deliveries), réceptions et PV qui marque la fin du marché, facture définitive.
+     */
+    private function execution(Request $request, Market $market, bool $complete): void
+    {
+        $text = ['nullable', 'string', 'max:255'];
+        $money = ['nullable', 'integer', 'min:0', 'max:999999999999'];
+        $data = $request->validate([
+            'execution_type' => ['nullable', Rule::in(['locale', 'exterieure'])],
+            'execution_external' => ['nullable', 'array'],
+            'execution_external.supplier.name' => $text, 'execution_external.supplier.country' => $text,
+            'execution_external.supplier.proforma' => $text, 'execution_external.supplier.currency' => ['nullable', 'string', 'max:10'],
+            'execution_external.supplier.currency_amount' => ['nullable', 'numeric', 'min:0'], 'execution_external.supplier.amount' => $money,
+            'execution_external.supplier.lead_time' => $text,
+            'execution_external.transport.mode' => $text, 'execution_external.transport.forwarder' => $text,
+            'execution_external.transport.amount' => $money, 'execution_external.transport.shipped_on' => ['nullable', 'date'],
+            'execution_external.transport.eta' => ['nullable', 'date'],
+            'execution_external.customs.declarant' => $text, 'execution_external.customs.amount' => $money,
+            'execution_external.customs.cleared_on' => ['nullable', 'date'], 'execution_external.customs.documents' => $text,
+            'execution_external.delivery.place' => $text, 'execution_external.delivery.arrived_on' => ['nullable', 'date'],
+            'execution_external.delivery.condition' => $text,
+            'technical_reception_on' => ['nullable', 'date'],
+            'reception_on' => ['nullable', 'date'],
+            'reception_pv_on' => [$complete ? 'required' : 'nullable', 'date', 'before_or_equal:today',
+                ...($market->service_order_on ? ['after_or_equal:'.$market->service_order_on->toDateString()] : [])],
+            'reception_pv_file_id' => ['nullable', $this->fileRule()],
+        ], [
+            'reception_pv_on.required' => "Saisissez la date du PV de réception : elle marque la fin de l'exécution.",
+            'reception_pv_on.after_or_equal' => "Le PV de réception ne peut pas précéder l'ordre de service.",
+            'reception_pv_on.before_or_equal' => 'Le PV de réception ne peut pas être dans le futur.',
+        ], [
+            'technical_reception_on' => 'réception technique', 'reception_on' => 'réception', 'reception_pv_on' => 'date du PV de réception',
+            'reception_pv_file_id' => 'PV de réception', 'execution_external.supplier.amount' => 'prix des fournitures',
+            'execution_external.transport.amount' => 'coût du transport', 'execution_external.customs.amount' => 'droits et taxes',
+        ]);
+
+        // Seules les rubriques connues sont gardées.
+        if (array_key_exists('execution_external', $data)) {
+            $data['execution_external'] = collect(['supplier', 'transport', 'customs', 'delivery'])
+                ->mapWithKeys(fn ($k) => [$k => array_filter($data['execution_external'][$k] ?? [], fn ($v) => $v !== null && $v !== '')])
+                ->all();
+        }
+        $market->fill($data);
+
+        // Coûts de l'exécution extérieure : une dépense par rubrique ; en exécution locale, les demandes en attente sont retirées.
+        $ext = $market->execution_type === 'exterieure' ? ($market->execution_external ?? []) : [];
+        $today = now()->toDateString();
+        $supplier = $ext['supplier'] ?? [];
+        $this->recorder->syncFor($market, 'marchandises', [
+            'label' => 'Achat des fournitures à l’extérieur'.(! empty($supplier['name']) ? ' — '.$supplier['name'] : '').(! empty($supplier['country']) ? ' ('.$supplier['country'].')' : ''),
+            'amount' => (int) ($supplier['amount'] ?? 0), 'spent_on' => $today, 'beneficiary' => $supplier['name'] ?? null, 'subject' => $market,
+        ]);
+        $transport = $ext['transport'] ?? [];
+        $this->recorder->syncFor($market, 'transport', [
+            'label' => 'Transport international'.(! empty($transport['mode']) ? ' ('.$transport['mode'].')' : '').' — '.$this->who($market),
+            'amount' => (int) ($transport['amount'] ?? 0), 'spent_on' => $transport['shipped_on'] ?? $today,
+            'beneficiary' => $transport['forwarder'] ?? null, 'subject' => $market,
+        ]);
+        $customs = $ext['customs'] ?? [];
+        $this->recorder->syncFor($market, 'douane', [
+            'label' => 'Droits et taxes de douane — '.$this->who($market),
+            'amount' => (int) ($customs['amount'] ?? 0), 'spent_on' => $customs['cleared_on'] ?? $today,
+            'beneficiary' => $customs['declarant'] ?? 'Direction Générale des Douanes', 'subject' => $market,
+        ]);
+
+        if ($complete && ! $market->invoice_number) {
+            $market->invoice_number = app(DocumentNumbers::class)->next('invoice');
+            $market->invoice_date = now()->toDateString();
+        }
+    }
+
+    /**
+     * Étape 11 : décompte (pénalités modifiables, impôts retenus par l'autorité) ; les encaissements passent
+     * par /receipts. « Terminer » clôture le marché ; s'il reste à percevoir, il faut le confirmer (force).
+     */
+    private function payment(Request $request, Market $market, bool $complete): void
+    {
+        $data = $request->validate([
+            'penalty_amount' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
+            'withheld_taxes' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
+        ], [], ['penalty_amount' => 'pénalités', 'withheld_taxes' => 'impôts retenus']);
+        // Pénalités égales au calcul : on garde le calcul (il suivra le retard).
+        if (array_key_exists('penalty_amount', $data) && $data['penalty_amount'] !== null) {
+            $market->penalty_amount = null;
+            if ((int) $data['penalty_amount'] !== $market->settlement()['penalty_proposed']) {
+                $market->penalty_amount = $data['penalty_amount'];
+            }
+        } elseif (array_key_exists('penalty_amount', $data)) {
+            $market->penalty_amount = null;
+        }
+        if (array_key_exists('withheld_taxes', $data)) {
+            $market->withheld_taxes = $data['withheld_taxes'];
+        }
+
+        if ($complete) {
+            $market->unsetRelation('receipts');
+            $s = $market->settlement();
+            if ($s['pending'] > 0) {
+                throw ValidationException::withMessages(['receipts' => 'Validez ou supprimez les encaissements en attente avant de clôturer.']);
+            }
+            if ($s['remaining'] > 0 && ! $request->boolean('force')) {
+                throw ValidationException::withMessages(['remaining' => 'Il reste '.number_format($s['remaining'], 0, ',', ' ').' FCFA à percevoir : confirmez la clôture.']);
+            }
+            $market->closed_at = now();
+        }
+    }
+
+    private function who(Market $market): string
+    {
+        $market->loadMissing('authority');
+
+        return $market->authority->acronym ?: $market->authority->name;
     }
 
     private function fileRule(): Exists
