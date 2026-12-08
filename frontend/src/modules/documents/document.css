@@ -31,6 +31,7 @@ body.doc-open {
   width: 100%;
   height: 100%;
   border-radius: 0;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
 .docwin-backdrop:has(.docwin.is-full) {

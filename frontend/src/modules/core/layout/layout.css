@@ -19,11 +19,12 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--topbar-h);
+  /* Encoche de l'iPhone (application installée, plein écran) : la barre descend sous la zone système. */
+  height: calc(var(--topbar-h) + var(--safe-top));
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 8px 0 12px;
+  padding: var(--safe-top) calc(8px + var(--safe-right)) 0 calc(12px + var(--safe-left));
   background: #fff;
   border-bottom: 1px solid var(--line);
 }
@@ -310,7 +311,8 @@
   z-index: 30;
   display: flex;
   height: calc(var(--bottomnav-h) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
+  /* Barre d'accueil de l'iPhone et barres de navigation en bas (Safari, Samsung Internet, Chrome) : jamais sous la zone système. */
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: #fff;
   border-top: 1px solid var(--line);
 }

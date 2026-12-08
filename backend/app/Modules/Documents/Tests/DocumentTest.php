@@ -207,7 +207,7 @@ class DocumentTest extends TestCase
             'image' => UploadedFile::fake()->image('signature.png', 300, 120),
         ])->assertOk()->assertJsonPath('signature_url', fn ($u) => str_starts_with($u, '/api/structure/images/signature?structure='));
         $this->post('/api/structure/images/header', ['image' => UploadedFile::fake()->image('entete.png', 1200, 200)])
-            ->assertOk()->assertJsonPath('header_url', fn ($u) => str_contains($u, '/storage/structures/'));
+            ->assertOk()->assertJsonPath('header_url', fn ($u) => str_contains($u, '/api/branding/'));
 
         $this->actingIn($this->josa, $this->agent)->get('/api/structure/images/signature')->assertOk();
         $this->actingIn(Structure::factory()->create())->get('/api/structure/images/signature')->assertNotFound();

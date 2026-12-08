@@ -50,9 +50,16 @@ class StructureAndFilesTest extends TestCase
     {
         $this->actingIn($this->josa)->post('/api/structure/images/logo', [
             'image' => UploadedFile::fake()->image('logo.png', 300, 100),
-        ])->assertOk()->assertJsonPath('logo_url', fn ($url) => str_contains($url, 'branding'));
+        ])->assertOk()->assertJsonPath('logo_url', fn ($url) => str_contains($url, '/api/branding/'));
 
         Storage::disk('public')->assertExists($this->josa->fresh()->logo_path);
+
+        // Sans connexion (aperçu, fichier Word) : servi avec la bonne empreinte, refusé sinon.
+        $url = $this->josa->fresh()->imageUrl('logo');
+        $this->app['auth']->forgetGuards();
+        $this->get($url)->assertOk();
+        $this->get(preg_replace('#/[a-f0-9]{8}$#', '/00000000', $url))->assertNotFound();
+        $this->get("/api/branding/{$this->josa->id}/stamp/00000000")->assertNotFound();
     }
 
     public function test_televerser_puis_telecharger_un_fichier(): void

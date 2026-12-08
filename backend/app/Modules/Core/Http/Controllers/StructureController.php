@@ -81,6 +81,16 @@ class StructureController extends Controller
         return Storage::disk($disk)->response($path, null, ['Cache-Control' => 'private, max-age=300']);
     }
 
+    /** Logo, en-tête ou pied de page, sans connexion : l'empreinte doit correspondre au fichier actuel. */
+    public function branding(string $structure, string $kind, string $version)
+    {
+        $s = Structure::findOrFail($structure);
+        $path = $s->{$kind.'_path'};
+        abort_unless($path && hash_equals(Structure::imageVersion($path), $version) && Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, null, ['Cache-Control' => 'public, max-age=31536000, immutable']);
+    }
+
     /** Retire une image de la structure. */
     public function deleteImage(string $kind): JsonResponse
     {
@@ -130,8 +140,8 @@ class StructureController extends Controller
             'logo_url' => $s->logoUrl(),
             'has_signature' => (bool) $s->signature_path,
             'has_stamp' => (bool) $s->stamp_path,
-            'header_url' => $s->header_path ? Storage::disk('public')->url($s->header_path) : null,
-            'footer_url' => $s->footer_path ? Storage::disk('public')->url($s->footer_path) : null,
+            'header_url' => $s->imageUrl('header'),
+            'footer_url' => $s->imageUrl('footer'),
             // Signature et cachet : servis aux membres connectés seulement.
             'signature_url' => $s->signature_path ? '/api/structure/images/signature?structure='.$s->id.'&v='.substr(md5($s->signature_path), 0, 8) : null,
             'stamp_url' => $s->stamp_path ? '/api/structure/images/stamp?structure='.$s->id.'&v='.substr(md5($s->stamp_path), 0, 8) : null,

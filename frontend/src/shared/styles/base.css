@@ -196,3 +196,21 @@ h3 {
     transform: rotate(360deg);
   }
 }
+
+/*
+ * iPhone et iPad : Safari agrandit la page quand on touche un champ dont le texte fait moins de 16 px.
+ * Sur les écrans tactiles, les champs passent donc à 16 px (au moins) ; l'agrandissement manuel reste possible.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+/* Pas d'élargissement du texte en mode paysage sur iPhone. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}

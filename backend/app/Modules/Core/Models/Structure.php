@@ -39,7 +39,24 @@ class Structure extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+        return $this->imageUrl('logo');
+    }
+
+    /**
+     * Adresse d'une image de la structure (logo, en-tête, pied de page), servie par l'API :
+     * relative, elle fonctionne derrière le proxy de développement comme en production, sans « storage:link »
+     * ni APP_URL exact ; l'empreinte change avec l'image (cache) et rend l'adresse non devinable.
+     */
+    public function imageUrl(string $kind): ?string
+    {
+        $path = $this->{$kind.'_path'};
+
+        return $path ? "/api/branding/{$this->id}/{$kind}/".self::imageVersion($path) : null;
+    }
+
+    public static function imageVersion(string $path): string
+    {
+        return substr(hash_hmac('sha256', $path, (string) config('app.key')), 0, 8);
     }
 
     protected static function newFactory(): StructureFactory
