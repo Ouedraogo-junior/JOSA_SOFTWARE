@@ -19,7 +19,7 @@ class ProductController extends ResourceController
 
     protected string $model = Product::class;
 
-    protected array $searchable = ['designation', 'category', 'usual_supplier'];
+    protected array $searchable = ['designation', 'brand', 'category', 'usual_supplier'];
 
     protected string $orderBy = 'designation';
 
@@ -49,6 +49,7 @@ class ProductController extends ResourceController
     {
         return [
             'designation' => ['required', 'string', 'max:255'],
+            'brand' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:80'],
             'unit' => ['nullable', 'string', 'max:60'],
             'packaging' => ['nullable', 'string', 'max:120'],
@@ -63,7 +64,7 @@ class ProductController extends ResourceController
     protected function attributes(): array
     {
         return [
-            'category' => 'catégorie', 'unit' => 'unité', 'packaging' => 'conditionnement',
+            'brand' => 'marque', 'category' => 'catégorie', 'unit' => 'unité', 'packaging' => 'conditionnement',
             'origin_country' => "pays d'origine", 'reference_price' => 'prix de référence',
             'proposed_spec' => 'spécifications proposées', 'usual_supplier' => 'fournisseur habituel',
         ];

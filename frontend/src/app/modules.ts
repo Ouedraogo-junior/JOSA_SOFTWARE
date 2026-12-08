@@ -36,6 +36,7 @@ import { documentsModule } from '../modules/documents'
 import { accountModule, coreModule } from '../modules/core'
 import { expensesModule } from '../modules/expenses'
 import { marketsModule } from '../modules/markets'
+import { ordersModule } from '../modules/orders'
 import { settingsModule } from '../modules/settings'
 
 /**
@@ -45,6 +46,7 @@ import { settingsModule } from '../modules/settings'
 export const modules: AppModule[] = [
   coreModule,
   marketsModule,
+  ordersModule,
   documentsModule,
   expensesModule,
   catalogModule,

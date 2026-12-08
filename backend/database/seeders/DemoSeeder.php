@@ -19,6 +19,7 @@ use App\Modules\Expenses\Services\ExpenseRecorder;
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBond;
 use App\Modules\Markets\Support\MarketSteps;
+use App\Modules\Orders\Models\Order;
 use App\Modules\Settings\Models\AdminPieceType;
 use App\Modules\Settings\Models\Bank;
 use App\Modules\Settings\Models\ExpenseCategory;
@@ -53,8 +54,10 @@ class DemoSeeder extends Seeder
             ['Savon liquide', "Produit d'hygiène", 'Bidon', 'Bidon de 5 L', 'Burkina Faso', 6000, null],
             ['Savon en poudre', "Produit d'hygiène", 'Paquet', 'Paquet de 1 kg', 'Burkina Faso', 1500, null],
         ];
+        // Marque propre (à confirmer par le client) : quelques produits d'hygiène vendus sous la marque JOSA.
+        $brands = ['Eau de Javel' => 'JOSA', 'Savon liquide' => 'JOSA'];
         foreach ($products as [$designation, $category, $unit, $packaging, $origin, $price, $spec]) {
-            Product::firstOrCreate(['designation' => $designation], [
+            Product::firstOrCreate(['designation' => $designation], ['brand' => $brands[$designation] ?? null,
                 'category' => $category, 'unit' => $unit, 'packaging' => $packaging,
                 'origin_country' => $origin, 'reference_price' => $price, 'proposed_spec' => $spec,
             ]);
@@ -115,6 +118,7 @@ class DemoSeeder extends Seeder
 
         $this->expenses();
         $this->markets();
+        $this->orders();
 
         app(CurrentStructure::class)->clear();
     }
@@ -347,6 +351,82 @@ class DemoSeeder extends Seeder
             'reference' => 'Trésor OP 2026/1143', 'validated_at' => $today->copy()->subDays(19), 'validated_by' => $admin, 'created_by' => $admin]);
         $drs->receipts()->create(['kind' => 'paiement', 'received_on' => $today->copy()->subDays(2), 'amount' => 1000000, 'mode' => 'Chèque',
             'reference' => 'Chèque BICIA-B n° 4418207', 'created_by' => $admin]);
+    }
+
+    /** Marchés privés (maquette) : une commande livrée à facturer, une commande extérieure en cours, une commande payée. */
+    private function orders(): void
+    {
+        if (Order::exists()) {
+            return;
+        }
+        $admin = User::where('username', 'abdine')->value('id');
+        $today = Carbon::today();
+        $numbers = app(DocumentNumbers::class);
+        $client = fn (string $name) => Client::where('name', $name)->value('id');
+        $line = function (string $designation, float $quantity) {
+            $p = Product::where('designation', $designation)->firstOrFail();
+
+            return ['product_id' => $p->id, 'designation' => $p->designation, 'brand' => $p->brand, 'unit' => $p->packaging ?: $p->unit,
+                'quantity' => $quantity, 'unit_price' => $p->reference_price];
+        };
+        $make = function (array $attributes, array $lines) use ($admin) {
+            $order = Order::create($attributes + ['created_by' => $admin]);
+            foreach ($lines as $i => $l) {
+                $order->lines()->create($l + ['position' => $i + 1]);
+            }
+
+            return $order->load('lines');
+        };
+        $deliver = function (Order $order, Carbon $on, string $receiver) use ($numbers, $admin) {
+            $d = $order->deliveries()->create(['number' => $numbers->next('delivery'), 'delivered_on' => $on, 'place' => $order->client->address, 'receiver' => $receiver, 'created_by' => $admin]);
+            foreach ($order->lines as $l) {
+                $d->lines()->create(['order_line_id' => $l->id, 'quantity' => $l->quantity]);
+            }
+        };
+        $finish = function (Order $order) {
+            $order->refreshStatus();
+            $order->save();
+        };
+
+        // 1. Clinique Les Flamboyants : livrée, facture à émettre ; remise de 5 %.
+        $c1 = $make([
+            'client_id' => $client('Clinique Les Flamboyants'), 'order_type' => 'locale', 'ordered_on' => $today->copy()->subDays(6),
+            'discount_type' => 'percent', 'discount_value' => 5, 'proforma_number' => $numbers->next('proforma'), 'proforma_date' => $today->copy()->subDays(6),
+            'confirmed_on' => $today->copy()->subDays(5), 'client_reference' => 'BC-2026-118',
+        ], [$line('Eau de Javel', 40), $line('Savon liquide', 25), $line('Vinaigre blanc', 20)]);
+        $deliver($c1, $today->copy()->subDays(2), 'Mme Ouédraogo, intendante');
+        $finish($c1);
+
+        // 2. Pharmacie du Progrès : commande extérieure (gants de Malaisie), confirmée, en attente de livraison.
+        $c2 = $make([
+            'client_id' => $client('Pharmacie du Progrès'), 'order_type' => 'exterieure', 'ordered_on' => $today->copy()->subDays(18),
+            'proforma_number' => $numbers->next('proforma'), 'proforma_date' => $today->copy()->subDays(18), 'confirmed_on' => $today->copy()->subDays(16),
+            'external' => [
+                'supplier' => ['name' => 'Supermax Healthcare', 'country' => 'Malaisie', 'amount' => 1450000, 'lead_time' => '2 semaines'],
+                'transport' => ['mode' => 'Bateau puis route', 'forwarder' => 'Bolloré Transport', 'amount' => 310000, 'eta' => $today->copy()->addDays(12)->toDateString()],
+                'customs' => ['declarant' => 'Bolloré Transport', 'amount' => 0],
+                'delivery' => ['place' => 'Avenue Kwamé Nkrumah, Ouagadougou'],
+            ],
+        ], [$line("Gants d'examen non stériles", 500)]);
+        $recorder = app(ExpenseRecorder::class);
+        $recorder->syncFor($c2, 'marchandises', ['label' => 'Achat des produits à l’extérieur — Supermax Healthcare (commande Pharmacie du Progrès)',
+            'amount' => 1450000, 'spent_on' => $today->copy()->subDays(15)->toDateString(), 'beneficiary' => 'Supermax Healthcare', 'subject' => $c2])
+            ?->update(['status' => Expense::PAID, 'validated_by' => $admin, 'validated_at' => $today->copy()->subDays(15)]);
+        $recorder->syncFor($c2, 'transport', ['label' => 'Transport international (Bateau puis route) — commande Pharmacie du Progrès',
+            'amount' => 310000, 'spent_on' => $today->copy()->subDays(10)->toDateString(), 'beneficiary' => 'Bolloré Transport', 'subject' => $c2]);
+        $finish($c2);
+
+        // 3. Moussa SAWADOGO : livrée, facturée, payée ; remise de 2 500 FCFA.
+        $c3 = $make([
+            'client_id' => $client('Moussa SAWADOGO'), 'order_type' => 'locale', 'ordered_on' => $today->copy()->subDays(35),
+            'discount_type' => 'amount', 'discount_value' => 2500, 'proforma_number' => $numbers->next('proforma'), 'proforma_date' => $today->copy()->subDays(35),
+            'confirmed_on' => $today->copy()->subDays(34),
+        ], [$line('Savon en poudre', 30), $line('Eau de Javel', 10)]);
+        $deliver($c3, $today->copy()->subDays(30), 'Moussa SAWADOGO');
+        $c3->update(['invoice_number' => $numbers->next('invoice'), 'invoice_date' => $today->copy()->subDays(30)]);
+        $c3->receipts()->create(['received_on' => $today->copy()->subDays(25), 'amount' => $c3->amounts()['total'], 'mode' => 'Mobile money',
+            'reference' => 'OM 2611250930', 'validated_at' => $today->copy()->subDays(25), 'validated_by' => $admin, 'created_by' => $admin]);
+        $finish($c3);
     }
 
     /** En-tête et pied de page JOSA, découpés dans le papier à en-tête fourni par le client. */

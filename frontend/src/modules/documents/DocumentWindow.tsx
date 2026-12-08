@@ -6,7 +6,7 @@ import { api, errorMessage } from '../../shared/api/client'
 import { todayIso } from '../../shared/lib/format'
 import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
-import { DOC_PARAMS, useBranding, useMarketDocs, type DocResponse } from './api'
+import { DOC_PARAMS, useBranding, useDocsList, type DocResponse } from './api'
 import { LetterEditor, type LetterEditorHandle } from './LetterEditor'
 import { PaperSheet, PrintBands, SignBlock } from './Paper'
 import { downloadWord } from './word'
@@ -22,7 +22,8 @@ const A4_PX = 794
  */
 const OWN_DATE = ['proforma', 'facture', 'livraison']
 
-export function DocumentWindow({ marketId, type }: { marketId: number; type: string }) {
+export function DocumentWindow({ base, type }: { base: string; type: string }) {
+  const [root, sourceId] = base.split('/').filter(Boolean)
   const [params, setParams] = useSearchParams()
   const qc = useQueryClient()
   const toast = useToast()
@@ -42,11 +43,11 @@ export function DocumentWindow({ marketId, type }: { marketId: number; type: str
   const stage = useRef<HTMLDivElement>(null)
 
   const branding = useBranding()
-  const docs = useMarketDocs(marketId)
-  const key = ['/markets', 'doc', String(marketId), type, lot, staff, delivery, date]
+  const docs = useDocsList(base)
+  const key = [`/${root}`, 'doc', sourceId, type, lot, staff, delivery, date]
   const doc = useQuery({
     queryKey: key,
-    queryFn: async () => (await api.get<DocResponse>(`/markets/${marketId}/documents/${type}`,
+    queryFn: async () => (await api.get<DocResponse>(`${base}/documents/${type}`,
       { params: { lot: lot || undefined, staff: staff || undefined, delivery: delivery || undefined, date } })).data,
   })
 
@@ -101,8 +102,8 @@ export function DocumentWindow({ marketId, type }: { marketId: number; type: str
   const letter = d && d.sections.length === 1 && first?.kind === 'letter' ? first.letter : undefined
   const scopeId = first ? first.lot_id ?? first.staff_id ?? null : null
   const refresh = async () => {
-    await qc.invalidateQueries({ queryKey: ['/markets', 'doc', String(marketId)] })
-    qc.invalidateQueries({ queryKey: ['/markets', 'docs', String(marketId)] })
+    await qc.invalidateQueries({ queryKey: [`/${root}`, 'doc', sourceId] })
+    qc.invalidateQueries({ queryKey: [`/${root}`, 'docs', sourceId] })
   }
 
   async function act(fn: () => Promise<unknown>, message: string, after?: () => void) {
@@ -122,7 +123,7 @@ export function DocumentWindow({ marketId, type }: { marketId: number; type: str
     const body = editor.current?.body()
     if (!body) return
     act(async () => {
-      await api.put(`/markets/${marketId}/documents/${type}`, { body, scope_id: scopeId, document_template_id: templateBody?.id ?? letter?.template_id })
+      await api.put(`${base}/documents/${type}`, { body, scope_id: scopeId, document_template_id: templateBody?.id ?? letter?.template_id })
       await refresh()
     }, 'Lettre enregistrée pour ce marché.', () => { setEditing(false); setTemplateBody(null) })
   }
@@ -136,7 +137,7 @@ export function DocumentWindow({ marketId, type }: { marketId: number; type: str
     }, 'Modèle enregistré : il sera proposé pour les prochains marchés.', () => setSaveAs(null))
   }
   const reset = () => act(async () => {
-    await api.delete(`/markets/${marketId}/documents/${type}`, { params: { scope_id: scopeId ?? undefined } })
+    await api.delete(`${base}/documents/${type}`, { params: { scope_id: scopeId ?? undefined } })
     await refresh()
   }, 'Lettre remise au modèle.', () => setEditing(false))
 

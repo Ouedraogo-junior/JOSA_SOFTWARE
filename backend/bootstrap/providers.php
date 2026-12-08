@@ -6,6 +6,7 @@ use App\Modules\Core\CoreServiceProvider;
 use App\Modules\Documents\DocumentsServiceProvider;
 use App\Modules\Expenses\ExpensesServiceProvider;
 use App\Modules\Markets\MarketsServiceProvider;
+use App\Modules\Orders\OrdersServiceProvider;
 use App\Modules\Settings\SettingsServiceProvider;
 use App\Providers\AppServiceProvider;
 
@@ -19,5 +20,6 @@ return [
     ExpensesServiceProvider::class,
     AdministrativeServiceProvider::class,
     MarketsServiceProvider::class,
+    OrdersServiceProvider::class,
     DocumentsServiceProvider::class,
 ];

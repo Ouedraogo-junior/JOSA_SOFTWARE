@@ -1,0 +1,270 @@
+/* ----- Marchés privés ----- */
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tag-violet {
+  background: var(--violet-soft, #efe9fb);
+  color: var(--violet, #6b4bc4);
+}
+
+.order-stepper {
+  cursor: default;
+}
+
+.order-stepper .st {
+  pointer-events: none;
+}
+
+.olines {
+  display: grid;
+  gap: 8px;
+}
+
+.oline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  align-items: end;
+  position: relative;
+}
+
+.oline label {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  min-width: 0;
+}
+
+.oline input {
+  min-height: 38px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+}
+
+.oline input.r {
+  text-align: right;
+}
+
+.oline input[aria-invalid] {
+  border-color: var(--red);
+}
+
+.oline-name {
+  grid-column: 1 / -1;
+  padding-right: 40px;
+}
+
+.oline-total {
+  text-align: right;
+  align-self: center;
+}
+
+.oline-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.oline-deliv {
+  grid-column: 1 / -1;
+}
+
+.oline-head {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .olines {
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .oline {
+    grid-template-columns: 1.8fr 0.8fr 1fr 70px 110px 100px 36px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 6px 8px;
+    align-items: center;
+  }
+  .oline:last-child {
+    border-bottom: 0;
+  }
+  .oline label > span {
+    display: none;
+  }
+  .oline-name {
+    grid-column: auto;
+    padding-right: 0;
+  }
+  .oline-del {
+    position: static;
+  }
+  .oline-deliv {
+    grid-column: 1 / -1;
+    margin-top: -4px;
+  }
+  .oline-head {
+    display: grid;
+    background: var(--bg);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+  }
+  .oline-head span:nth-child(n + 4) {
+    text-align: right;
+  }
+}
+
+.oline-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.oline-add select {
+  min-height: 38px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+  max-width: 100%;
+  flex: 1 1 260px;
+}
+
+.order-terms {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@media (min-width: 700px) {
+  .order-terms {
+    grid-template-columns: 1.4fr 1fr;
+  }
+}
+
+.discount {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.discount-input input {
+  width: 130px;
+  text-align: right;
+}
+
+.order-sum {
+  margin-top: 14px;
+}
+
+.order-notes {
+  margin-top: 12px;
+}
+
+.order-notes textarea {
+  width: 100%;
+}
+
+.flow {
+  display: grid;
+  gap: 4px;
+}
+
+.flow-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.flow-step:first-child {
+  border-top: 0;
+}
+
+.flow-step .grow {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 220px;
+}
+
+.flow-n {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink-3);
+  flex: none;
+}
+
+.flow-n .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.flow-step.done .flow-n {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.flow-act {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flow-form {
+  flex-basis: 100%;
+}
+
+.flow-body {
+  padding: 0 0 12px 42px;
+}
+
+@media (max-width: 600px) {
+  .flow-body {
+    padding-left: 0;
+  }
+}
+
+.kv-narrow {
+  grid-template-columns: 90px 1fr;
+}
+
+.btn-danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}

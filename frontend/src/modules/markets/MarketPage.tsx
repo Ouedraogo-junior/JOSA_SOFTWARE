@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, errorMessage } from '../../shared/api/client'
-import { useList } from '../../shared/api/resources'
 import { fcfa, frDate } from '../../shared/lib/format'
 import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
-import { STATUS, type Expense } from '../expenses/api'
 import { ExpenseFormSheet } from '../expenses/ExpenseSheets'
+import { SubjectExpenses } from '../expenses/SubjectExpenses'
 import { STATUS_TONE, useMarket, type MarketDetail, type StepKey, type StepState } from './api'
 import { DocumentWindow } from '../documents/DocumentWindow'
 import { MarketDocuments } from '../documents/MarketDocuments'
@@ -97,10 +96,10 @@ export function MarketPage() {
         </>
       )}
       {tab === 'fiche' && <FicheTab market={m} />}
-      {tab === 'depenses' && <ExpensesTab market={m} onAdd={() => setAddingExpense(true)} />}
+      {tab === 'depenses' && <SubjectExpenses subject={`market:${m.id}`} title="Dépenses du marché" budget={m.budget} onAdd={() => setAddingExpense(true)} />}
       {tab === 'documents' && <MarketDocuments market={m} />}
 
-      {openDoc && <DocumentWindow key={openDoc} marketId={m.id} type={openDoc} />}
+      {openDoc && <DocumentWindow key={openDoc} base={`/markets/${m.id}`} type={openDoc} />}
       {addingExpense && <ExpenseFormSheet expense={null} subject={`market:${m.id}`} onClose={() => setAddingExpense(false)} />}
     </div>
   )
@@ -256,62 +255,3 @@ function FicheTab({ market: m }: { market: MarketDetail }) {
   )
 }
 
-function ExpensesTab({ market: m, onAdd }: { market: MarketDetail; onAdd: () => void }) {
-  const list = useList<Expense>('/expenses', { subject: `market:${m.id}`, per_page: 200 })
-  const items = list.data?.data ?? []
-  const counted = items.filter((e) => e.status !== 'rejected')
-  const total = counted.reduce((s, e) => s + e.amount, 0)
-  const byCat = Object.entries(counted.reduce<Record<string, number>>((acc, e) => {
-    acc[e.category.name] = (acc[e.category.name] ?? 0) + e.amount
-    return acc
-  }, {})).sort((a, b) => b[1] - a[1])
-
-  return (
-    <div className="step-grid">
-      <section className="card step-card">
-        <div className="card-h">
-          <h3>Dépenses du marché</h3>
-          <button className="btn btn-sm btn-primary" onClick={onAdd}><Icon name="plus" /> Ajouter une dépense</button>
-        </div>
-        {list.isLoading ? <div className="resource-loading"><div className="spinner" /></div> : items.length === 0 ? (
-          <p className="muted small card-b">Aucune dépense rattachée à ce marché.</p>
-        ) : (
-          <ul className="expense-lines">
-            {items.map((e) => (
-              <li key={e.id}>
-                <span className="row-main">
-                  <b className="small">{e.label}</b>
-                  <span className="muted tiny">{frDate(e.spent_on)} · {e.category.name}{e.is_auto ? ' · automatique' : ''}</span>
-                </span>
-                <span className="row-aside">
-                  <b className="mono small">{fcfa(e.amount)}</b>
-                  <span className={`badge badge-dot ${STATUS[e.status].tone}`}>{STATUS[e.status].label}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <div className="step-side">
-        <SideCard title="Total dépensé">
-          <b className="big-amount">{fcfa(total)}</b>
-          <p className="muted tiny">Hors dépenses rejetées.</p>
-          {m.budget ? (
-            <>
-              <p className="small muted">Budget prévisionnel : {fcfa(m.budget)} ({Math.round((total / m.budget) * 100)} % utilisé)</p>
-              <div className="progress"><i style={{ width: `${Math.min(100, (total / m.budget) * 100)}%` }} /></div>
-            </>
-          ) : null}
-        </SideCard>
-        <SideCard title="Par catégorie">
-          {byCat.length === 0 ? <p className="muted small">Aucune dépense.</p> : byCat.map(([cat, v]) => (
-            <div key={cat} className="cat-line">
-              <div><span>{cat}</span><span className="mono">{fcfa(v)}</span></div>
-              <div className="progress"><i style={{ width: `${(v / total) * 100}%` }} /></div>
-            </div>
-          ))}
-        </SideCard>
-      </div>
-    </div>
-  )
-}

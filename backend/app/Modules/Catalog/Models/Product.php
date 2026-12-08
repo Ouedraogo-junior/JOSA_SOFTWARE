@@ -11,7 +11,7 @@ class Product extends Model
 
     protected $table = 'products';
 
-    protected $fillable = ['designation', 'category', 'unit', 'packaging', 'origin_country', 'reference_price', 'proposed_spec', 'usual_supplier', 'active'];
+    protected $fillable = ['designation', 'brand', 'category', 'unit', 'packaging', 'origin_country', 'reference_price', 'proposed_spec', 'usual_supplier', 'active'];
 
     protected $casts = ['active' => 'boolean', 'reference_price' => 'integer'];
 

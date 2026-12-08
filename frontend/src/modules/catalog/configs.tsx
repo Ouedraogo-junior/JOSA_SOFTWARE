@@ -23,7 +23,7 @@ export const products: ResourceConfig = {
   searchPlaceholder: 'Rechercher un produit, une catégorie…',
   emptyText: 'Aucun produit dans le catalogue.',
   itemTitle: (i) => s(i.designation),
-  itemSubtitle: (i) => [i.category, i.packaging || i.unit].filter(Boolean).join(' · '),
+  itemSubtitle: (i) => [i.brand ? `Marque ${i.brand}` : null, i.category, i.packaging || i.unit].filter(Boolean).join(' · '),
   itemAside: (i) => (
     <>
       <b>{i.reference_price ? fcfa(i.reference_price as number) : '—'}</b>
@@ -32,6 +32,7 @@ export const products: ResourceConfig = {
   ),
   columns: [
     { label: 'Désignation', render: (i) => <b>{s(i.designation)}</b> },
+    { label: 'Marque', render: (i) => s(i.brand) || <span className="muted">—</span> },
     { label: 'Catégorie', render: (i) => s(i.category) },
     { label: 'Conditionnement', render: (i) => s(i.packaging || i.unit) },
     { label: 'Origine', render: (i) => s(i.origin_country) },
@@ -50,6 +51,8 @@ export const products: ResourceConfig = {
   defaults: { origin_country: 'Burkina Faso', unit: 'Unité', active: true },
   fields: [
     { name: 'designation', label: 'Désignation', required: true, wide: true },
+    { name: 'brand', label: 'Marque', placeholder: 'Ex. JOSA (marque propre) ou celle du fabricant',
+      hint: 'Facultatif : imprimée après la désignation sur la proforma, le bordereau et la facture.' },
     { name: 'category', label: 'Catégorie', suggestions: CATEGORIES },
     { name: 'reference_price', label: 'Prix unitaire de référence (HTVA)', type: 'money' },
     { name: 'unit', label: 'Unité de vente', suggestions: UNITS },

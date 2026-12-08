@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { errorMessage } from '../../../shared/api/client'
-import { fieldErrors } from '../../../shared/api/resources'
 import { fcfa, frDate, num, todayIso } from '../../../shared/lib/format'
-import { FormFields } from '../../../shared/ui/form/FormFields'
-import type { Values } from '../../../shared/ui/form/fields'
 import { Icon } from '../../../shared/ui/Icon'
 import { useToast } from '../../../shared/ui/Toast'
-import { useMarketWrite, type MarketDetail, type Receipt } from '../api'
+import { useMarketWrite, type MarketDetail } from '../api'
+import { Receipts } from '../components/Receipts'
 import { SideCard } from './common'
 import { useStepSave } from './useStepSave'
-
-const MODES = ['Virement', 'Chèque', 'Espèces', 'Mobile money']
 
 /**
  * Étape 11 de la maquette : décompte (retenue de garantie, pénalités, impôts retenus), encaissements validés
@@ -79,7 +75,17 @@ export function PaymentStep({ market: m }: { market: MarketDetail }) {
           </div>
         </section>
 
-        <Receipts market={m} />
+        <Receipts
+          receipts={m.receipts} closed={closed} canValidate withKinds
+          defaults={() => {
+            const retention = s.remaining === 0 && s.retention_remaining > 0
+            return { kind: retention ? 'retenue' : 'paiement', received_on: todayIso(), mode: 'Virement', reference: '', file_id: null,
+              amount: retention ? s.retention_remaining : s.remaining || null }
+          }}
+          onCreate={(data) => write.mutateAsync({ method: 'post', url: '/receipts', data })}
+          onValidate={(id) => write.mutateAsync({ method: 'post', url: `/receipts/${id}/validate` })}
+          onUnvalidate={(id) => write.mutateAsync({ method: 'delete', url: `/receipts/${id}/validate` })}
+          onDelete={(id) => write.mutateAsync({ method: 'delete', url: `/receipts/${id}` })} />
       </div>
 
       <div className="step-side">
@@ -139,104 +145,5 @@ export function PaymentStep({ market: m }: { market: MarketDetail }) {
         )}
       </div>
     </div>
-  )
-}
-
-/** Encaissements : saisie en place, validation par l'administrateur, annulation. */
-function Receipts({ market: m }: { market: MarketDetail }) {
-  const closed = !!m.closed_at
-  const toast = useToast()
-  const write = useMarketWrite(m.id)
-  const [open, setOpen] = useState(false)
-  const [values, setValues] = useState<Values>({})
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  function start() {
-    const retention = m.settlement.remaining === 0 && m.settlement.retention_remaining > 0
-    setValues({
-      kind: retention ? 'retenue' : 'paiement', received_on: todayIso(), mode: 'Virement', reference: '', file_id: null,
-      amount: retention ? m.settlement.retention_remaining : m.settlement.remaining || null,
-    })
-    setErrors({})
-    setOpen(true)
-  }
-
-  async function submit() {
-    try {
-      await write.mutateAsync({ method: 'post', url: '/receipts', data: values })
-      toast('Encaissement enregistré, en attente de validation.')
-      setOpen(false)
-    } catch (err) {
-      setErrors(fieldErrors(err))
-      if (!Object.keys(fieldErrors(err)).length) toast(errorMessage(err), 'error')
-    }
-  }
-
-  async function act(r: Receipt, method: 'post' | 'delete', url: string, message: string) {
-    try {
-      await write.mutateAsync({ method, url: `/receipts/${r.id}${url}` })
-      toast(message)
-    } catch (err) {
-      toast(errorMessage(err), 'error')
-    }
-  }
-
-  return (
-    <section className="card step-card">
-      <div className="card-h">
-        <h3>Encaissements</h3>
-        {!closed && !open && <button type="button" className="btn btn-sm" onClick={start}><Icon name="plus" /> Enregistrer un encaissement</button>}
-      </div>
-      {open && (
-        <div className="card-b">
-          <div className="inline-create">
-            <FormFields
-              fields={[
-                { name: 'kind', label: 'Nature', type: 'select', options: [{ value: 'paiement', label: "Paiement de l'autorité" }, { value: 'retenue', label: 'Restitution de la retenue de garantie' }] },
-                { name: 'received_on', label: 'Date', type: 'date', required: true },
-                { name: 'amount', label: 'Montant (FCFA)', type: 'money', required: true },
-                { name: 'mode', label: 'Mode', type: 'select', options: MODES.map((x) => ({ value: x, label: x })) },
-                { name: 'reference', label: 'Référence', placeholder: 'Trésor OP 2026/…, n° de chèque' },
-                { name: 'file_id', label: "Avis de crédit ou copie du chèque", type: 'file' },
-              ]}
-              values={values} errors={errors} onChange={(n, v) => { setValues((x) => ({ ...x, [n]: v })); setErrors((x) => ({ ...x, [n]: '' })) }} />
-            <div className="note note-info step-note"><Icon name="info" /><div>L'encaissement n'est comptabilisé qu'après validation.</div></div>
-            <div className="step-foot">
-              <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Annuler</button>
-              <button type="button" className="btn btn-primary" disabled={write.isPending} onClick={submit}>Enregistrer</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {m.receipts.length === 0 ? (
-        <p className="card-b muted small">Aucun encaissement enregistré.</p>
-      ) : (
-        <div className="receipts">
-          {m.receipts.map((r) => (
-            <div key={r.id} className="receipt">
-              <div className="receipt-main">
-                <b className="mono">{fcfa(r.amount)}</b>
-                <span className="small">{frDate(r.received_on)} · {r.mode}{r.kind === 'retenue' ? ' · retenue de garantie' : ''}</span>
-                {r.reference && <span className="tiny muted">{r.reference}</span>}
-                {r.file && <a className="tiny" href={r.file.url} target="_blank" rel="noreferrer"><Icon name="paperclip" className="icon icon-sm" /> {r.file.original_name}</a>}
-              </div>
-              <div className="receipt-side">
-                {r.validated_at
-                  ? <span className="badge badge-dot badge-green" title={r.validated_by ? `Validé par ${r.validated_by}` : undefined}>Validé</span>
-                  : <span className="badge badge-dot badge-amber">À valider</span>}
-                {!closed && (r.validated_at ? (
-                  <button type="button" className="btn btn-sm btn-ghost" disabled={write.isPending} onClick={() => act(r, 'delete', '/validate', 'Validation annulée.')}>Annuler la validation</button>
-                ) : (
-                  <>
-                    <button type="button" className="btn btn-sm btn-ok" disabled={write.isPending} onClick={() => act(r, 'post', '/validate', 'Encaissement validé.')}><Icon name="check" /> Valider</button>
-                    <button type="button" className="btn btn-sm btn-ghost" disabled={write.isPending} onClick={() => act(r, 'delete', '', 'Encaissement supprimé.')} aria-label="Supprimer"><Icon name="trash" /></button>
-                  </>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
   )
 }

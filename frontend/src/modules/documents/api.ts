@@ -87,7 +87,13 @@ export function useBranding() {
 }
 
 export function useMarketDocs(id: number | string) {
-  return useQuery({ queryKey: ['/markets', 'docs', String(id)], queryFn: async () => (await api.get<MarketDocs>(`/markets/${id}/documents`)).data })
+  return useDocsList(`/markets/${id}`)
+}
+
+/** Documents d'un marché (« /markets/5 ») ou d'une commande privée (« /orders/3 »). */
+export function useDocsList(base: string) {
+  const [root, id] = base.split('/').filter(Boolean)
+  return useQuery({ queryKey: [`/${root}`, 'docs', id], queryFn: async () => (await api.get<MarketDocs>(`${base}/documents`)).data })
 }
 
 export function useFieldCatalog() {
