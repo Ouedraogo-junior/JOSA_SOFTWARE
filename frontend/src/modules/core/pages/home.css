@@ -91,9 +91,160 @@
 
 @media (min-width: 1100px) {
   .home-grid {
-    grid-template-columns: 1.4fr 1fr;
+    grid-template-columns: 1.55fr 1fr;
     align-items: start;
   }
+}
+
+.home-col {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.home-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.kpis-4 {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 1100px) {
+  .kpis-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.kpi-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+
+.kpi-link:hover {
+  border-color: var(--accent);
+}
+
+.home-follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.follow .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.follow b {
+  color: var(--ink);
+}
+
+.follow.is-on {
+  border-color: #f6c99a;
+  background: var(--accent-soft);
+}
+
+.follow.is-on .icon {
+  color: var(--accent-2);
+}
+
+.home-markets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.home-markets a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 14px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-markets li:first-child a {
+  border-top: 0;
+}
+
+.home-markets a:hover {
+  background: var(--bg);
+}
+
+.hm-main {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.hm-title {
+  color: var(--ink-3);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hm-step {
+  display: grid;
+  gap: 5px;
+}
+
+.hm-status {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.hm-flag {
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.flag-red { color: var(--red); }
+.flag-orange { color: var(--accent-2); }
+.flag-blue { color: var(--brand-3); }
+.flag-grey { color: var(--ink-3); }
+
+@media (min-width: 900px) {
+  .home-markets a {
+    grid-template-columns: minmax(0, 1fr) 170px 140px;
+    align-items: center;
+  }
+  .hm-main {
+    grid-column: auto;
+  }
+}
+
+.home-alerts .grow {
+  flex: 1;
+}
+
+.home-more {
+  margin: 0;
+  padding: 0 18px 14px;
 }
 
 .account {

@@ -658,3 +658,58 @@ fieldset.plain {
   margin: 14px 18px 18px;
 }
 
+
+/* ----- Barre des listes : recherche, période, exports ----- */
+.list-toolbar {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.list-toolbar .search {
+  margin-bottom: 0;
+}
+
+.list-toolbar-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.period {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink-3);
+}
+
+.period select {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  padding: 6px 0;
+}
+
+.export-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+@media (min-width: 900px) {
+  .list-toolbar {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .list-toolbar-side {
+    justify-content: flex-end;
+  }
+}

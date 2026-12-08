@@ -550,7 +550,7 @@
     font: inherit;
     font-size: 14px;
   }
-  .topbar-search .icon {
+  .topbar-search > .icon {
     position: absolute;
     left: 11px;
     top: 10px;
@@ -564,4 +564,59 @@
   .content {
     padding: 24px 26px 48px;
   }
+}
+
+/* ----- Recherche globale : suggestions ----- */
+.topbar-search {
+  position: relative;
+}
+
+.search-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(520px, 90vw);
+  max-height: 70vh;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgb(15 30 60 / 16%);
+  z-index: 60;
+}
+
+.search-pop > p {
+  margin: 0;
+  padding: 12px;
+}
+
+.search-pop button {
+  display: flex;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.search-pop button.is-active,
+.search-pop button:hover {
+  background: var(--bg);
+}
+
+.search-pop .search-all {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+  font-size: 13px;
+  color: var(--accent-2);
+  font-weight: 600;
 }

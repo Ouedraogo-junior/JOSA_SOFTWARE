@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Controllers\AlertController;
+use App\Modules\Core\Http\Controllers\DashboardController;
 use App\Modules\Core\Http\Controllers\FileController;
 use App\Modules\Core\Http\Controllers\StructureController;
 use App\Modules\Core\Http\Controllers\UserController;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/structure', [StructureController::class, 'show']);
 Route::get('/structure/images/{kind}', [StructureController::class, 'image']);
 Route::get('/alerts', [AlertController::class, 'index']);
+Route::get('/dashboard', [DashboardController::class, 'index']);
+Route::get('/search', [DashboardController::class, 'search']);
 
 Route::post('/files', [FileController::class, 'store']);
 Route::get('/files/{id}', [FileController::class, 'show']);

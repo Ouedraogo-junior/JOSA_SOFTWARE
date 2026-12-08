@@ -4,6 +4,9 @@ import { errorMessage } from '../../shared/api/client'
 import { useList } from '../../shared/api/resources'
 import { fcfa, frDate } from '../../shared/lib/format'
 import { Icon } from '../../shared/ui/Icon'
+import { ListToolbar } from '../../shared/ui/ListToolbar'
+import { periodRange } from '../../shared/lib/periods'
+import { useSession } from '../core/auth/session'
 import { ResourcePage } from '../../shared/ui/resource/ResourcePage'
 import { clients } from '../catalog/configs'
 import { ORDER_TONE, useOrderStatuses, type OrderSummary } from './api'
@@ -44,6 +47,7 @@ export function OrdersPage() {
 
 function OrdersList({ onCreate }: { onCreate: () => void }) {
   const navigate = useNavigate()
+  const { structure } = useSession()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
   const [search, setSearch] = useState(q.trim())
@@ -55,11 +59,13 @@ function OrdersList({ onCreate }: { onCreate: () => void }) {
   }, [q])
 
   const statuses = useOrderStatuses()
-  const list = useList<OrderSummary>('/orders', { per_page: 200, q: search || undefined, status: status ?? undefined })
+  const period = periodRange(params.get('periode'))
+  const list = useList<OrderSummary>('/orders', { per_page: 200, q: search || undefined, status: status ?? undefined, from: period.from, to: period.to })
   const items = list.data?.data ?? []
   const total = statuses.data?.reduce((s, x) => s + x.count, 0)
   const setStatus = (key: string | null) => {
     const next = new URLSearchParams(params)
+    next.delete('onglet')
     if (key) next.set('statut', key)
     else next.delete('statut')
     setParams(next, { replace: true })
@@ -76,11 +82,26 @@ function OrdersList({ onCreate }: { onCreate: () => void }) {
           <button key={s.key} className="chip" aria-pressed={status === s.key} onClick={() => setStatus(s.key)}>{s.label} · {s.count}</button>
         ))}
       </div>
-      <label className="search">
-        <Icon name="search" />
-        <input type="search" placeholder="Rechercher un client, un produit, un numéro de proforma ou de facture…" value={q}
-          onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une commande" />
-      </label>
+      <ListToolbar q={q} onSearch={setQ} placeholder="Rechercher un client, un produit, un numéro de proforma ou de facture…" periodHint="date de commande"
+        empty={items.length === 0}
+        spec={() => ({
+          title: 'Marchés privés',
+          organisation: structure?.acronym ?? structure?.name,
+          subtitle: [status && `Statut : ${statuses.data?.find((x) => x.key === status)?.label}`, period.label && `Commandes : ${period.label.toLowerCase()}`, search && `Recherche : ${search}`].filter(Boolean).join(' · '),
+          rows: items,
+          columns: [
+            { label: 'Date', value: (o) => o.ordered_on, type: 'date' },
+            { label: 'Client', value: (o) => o.client?.name, width: 30 },
+            { label: 'Type', value: (o) => (o.order_type === 'locale' ? 'Locale' : 'Extérieure'), width: 11 },
+            { label: 'Produits', value: (o) => o.products.join(', '), width: 50 },
+            { label: 'Montant (FCFA)', value: (o) => o.total, type: 'money' },
+            { label: 'Mode', value: (o) => o.amounts_mode, width: 8 },
+            { label: 'Reste à percevoir', value: (o) => (o.invoice_number ? o.remaining : null), type: 'money' },
+            { label: 'Proforma', value: (o) => o.proforma_number, width: 14 },
+            { label: 'Facture', value: (o) => o.invoice_number, width: 14 },
+            { label: 'Statut', value: (o) => o.status_label, width: 16 },
+          ],
+        })} />
       {list.isError && <div className="alert alert-error">{errorMessage(list.error)}</div>}
       {list.isLoading ? (
         <div className="resource-loading"><div className="spinner" /></div>

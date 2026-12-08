@@ -5,6 +5,7 @@ import { Icon } from '../../../shared/ui/Icon'
 import { PwaBanner } from '../../../shared/pwa/PwaBanner'
 import { useSession } from '../auth/session'
 import { AlertsBell } from './AlertsBell'
+import { GlobalSearch } from './GlobalSearch'
 import './layout.css'
 
 function visible(items: NavItem[], role: string | undefined) {
@@ -102,22 +103,6 @@ export function AppLayout() {
         </div>
       )}
     </div>
-  )
-}
-
-/** Recherche de la maquette : ouvre la liste des marchés filtrée. */
-function GlobalSearch() {
-  const navigate = useNavigate()
-  const [q, setQ] = useState('')
-  return (
-    <form className="topbar-search" role="search" onSubmit={(e) => {
-      e.preventDefault()
-      if (q.trim()) navigate(`/marches/public?q=${encodeURIComponent(q.trim())}`)
-    }}>
-      <Icon name="search" />
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)}
-        placeholder="Rechercher un marché, une autorité, une référence…" aria-label="Rechercher" />
-    </form>
   )
 }
 

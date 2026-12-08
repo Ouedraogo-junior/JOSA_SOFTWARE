@@ -4,10 +4,12 @@ namespace App\Modules\Expenses;
 
 use App\Modules\Core\Support\Alerts;
 use App\Modules\Core\Support\CurrentStructure;
+use App\Modules\Core\Support\Dashboard;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Support\ExpenseSubjects;
 use App\Modules\ModuleServiceProvider;
 use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Support\Facades\Auth;
 
 /** Module Expenses : demandes de dépense, validation par l'administrateur, paiement. */
 class ExpensesServiceProvider extends ModuleServiceProvider
@@ -19,6 +21,12 @@ class ExpensesServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        // Tableau de bord : demandes en attente (toutes pour l'administrateur, les siennes pour un agent).
+        $this->app->make(Dashboard::class)->register('expenses', fn () => [
+            'pending' => Expense::where('status', Expense::PENDING)
+                ->when(! app(CurrentStructure::class)->isAdmin(), fn ($q) => $q->where('requested_by', Auth::id()))->count(),
+            'approved_unpaid' => Expense::where('status', Expense::APPROVED)->count(),
+        ]);
         $this->app->make(Alerts::class)->register(function (CurrentStructure $current) {
             if (! $current->isAdmin() || ! app(SettingsService::class)->get('alerts.validation_on')) {
                 return [];

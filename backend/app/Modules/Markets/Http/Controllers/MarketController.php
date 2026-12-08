@@ -45,6 +45,13 @@ class MarketController extends ResourceController
         if ($status = $request->query('status')) {
             $query->whereIn('status', explode(',', $status));
         }
+        // Période : d'après la date limite de dépôt (ou la création, pour un marché sans date).
+        if ($from = $request->query('from')) {
+            $query->whereRaw('date(coalesce(deposit_deadline, created_at)) >= ?', [$from]);
+        }
+        if ($to = $request->query('to')) {
+            $query->whereRaw('date(coalesce(deposit_deadline, created_at)) <= ?', [$to]);
+        }
 
         return $query->orderByDesc('id');
     }

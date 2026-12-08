@@ -34,6 +34,12 @@ class OrderController extends Controller
         if ($status = $request->query('status')) {
             $query->whereIn('status', explode(',', $status));
         }
+        if ($from = $request->query('from')) {
+            $query->whereDate('ordered_on', '>=', $from);
+        }
+        if ($to = $request->query('to')) {
+            $query->whereDate('ordered_on', '<=', $to);
+        }
         $perPage = min(max((int) $request->query('per_page', 50), 1), 200);
         $page = $query->paginate($perPage);
 

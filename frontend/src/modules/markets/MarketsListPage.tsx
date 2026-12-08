@@ -4,6 +4,9 @@ import { errorMessage } from '../../shared/api/client'
 import { useList } from '../../shared/api/resources'
 import { fcfa, frDate } from '../../shared/lib/format'
 import { Icon } from '../../shared/ui/Icon'
+import { ListToolbar } from '../../shared/ui/ListToolbar'
+import { periodRange } from '../../shared/lib/periods'
+import { useSession } from '../core/auth/session'
 import { STATUS_TONE, useMarketStatuses, type MarketSummary } from './api'
 import { MarketFormSheet } from './MarketFormSheet'
 import './markets.css'
@@ -20,6 +23,7 @@ export function DepositCountdown({ market: m }: { market: Pick<MarketSummary, 'd
 /** Liste des marchés publics de la maquette : puces de statut, recherche, tableau. */
 export function MarketsListPage() {
   const navigate = useNavigate()
+  const { structure } = useSession()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
   const [search, setSearch] = useState(q.trim())
@@ -32,7 +36,8 @@ export function MarketsListPage() {
   }, [q])
 
   const statuses = useMarketStatuses()
-  const list = useList<MarketSummary>('/markets', { per_page: 200, q: search || undefined, status: status ?? undefined })
+  const period = periodRange(params.get('periode'))
+  const list = useList<MarketSummary>('/markets', { per_page: 200, q: search || undefined, status: status ?? undefined, from: period.from, to: period.to })
   const items = list.data?.data ?? []
   const total = statuses.data?.reduce((s, x) => s + x.count, 0)
 
@@ -64,11 +69,25 @@ export function MarketsListPage() {
         ))}
       </div>
 
-      <label className="search">
-        <Icon name="search" />
-        <input type="search" placeholder="Rechercher un intitulé, une autorité, une référence…" value={q}
-          onChange={(e) => setQ(e.target.value)} aria-label="Rechercher un marché" />
-      </label>
+      <ListToolbar q={q} onSearch={setQ} placeholder="Rechercher un intitulé, une autorité, une référence…" periodHint="date de dépôt"
+        empty={items.length === 0}
+        spec={() => ({
+          title: 'Marchés publics',
+          organisation: structure?.acronym ?? structure?.name,
+          subtitle: [status && `Statut : ${statuses.data?.find((x) => x.key === status)?.label}`, period.label && `Dépôt : ${period.label.toLowerCase()}`, search && `Recherche : ${search}`].filter(Boolean).join(' · '),
+          rows: items,
+          columns: [
+            { label: 'Référence', value: (m) => m.notice_reference, width: 30 },
+            { label: 'Intitulé', value: (m) => m.title, width: 60 },
+            { label: 'Autorité', value: (m) => m.authority?.acronym ?? m.authority?.name, width: 16 },
+            { label: 'Procédure', value: (m) => m.procedure_type?.name, width: 20 },
+            { label: 'Date de dépôt', value: (m) => m.deposit_deadline, type: 'date' },
+            { label: 'Étape', value: (m) => `${m.current_step_number}/11 ${m.current_step_title}`, width: 22 },
+            { label: 'Statut', value: (m) => m.status_label, width: 16 },
+            { label: `Offre (FCFA)`, value: (m) => m.offer_amount || null, type: 'money' },
+            { label: 'Mode', value: (m) => m.amounts_mode, width: 8 },
+          ],
+        })} />
 
       {list.isError && <div className="alert alert-error">{errorMessage(list.error)}</div>}
 

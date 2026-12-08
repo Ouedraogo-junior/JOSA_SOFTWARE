@@ -4,6 +4,8 @@ import { errorMessage } from '../../shared/api/client'
 import { useList } from '../../shared/api/resources'
 import { fcfa, frDate } from '../../shared/lib/format'
 import { Icon } from '../../shared/ui/Icon'
+import { ListToolbar } from '../../shared/ui/ListToolbar'
+import { periodRange } from '../../shared/lib/periods'
 import { useToast } from '../../shared/ui/Toast'
 import { useSession } from '../core/auth/session'
 import { STATUS, useExpenseAction, useExpenseSummary, type Expense, type ExpenseStatus } from './api'
@@ -40,8 +42,11 @@ export function ExpensesPage({ validation = false }: { validation?: boolean }) {
   }, [q])
 
   const summary = useExpenseSummary()
+  const period = periodRange(params.get('periode'))
   const list = useList<Expense>('/expenses', {
     per_page: 200,
+    from: period.from,
+    to: period.to,
     q: search || undefined,
     status: validation ? 'pending' : filter.status,
     mine: !validation && filter.mine ? 1 : undefined,
@@ -118,7 +123,12 @@ export function ExpensesPage({ validation = false }: { validation?: boolean }) {
           <div className="chips" role="group" aria-label="Filtrer par état">
             {FILTERS.map((f) => (
               <button key={f.key} className="chip" aria-pressed={filter.key === f.key}
-                onClick={() => setParams(f.key === 'toutes' ? {} : { filtre: f.key }, { replace: true })}>
+                onClick={() => {
+                  const next = new URLSearchParams(params)
+                  if (f.key === 'toutes') next.delete('filtre')
+                  else next.set('filtre', f.key)
+                  setParams(next, { replace: true })
+                }}>
                 {f.label}
               </button>
             ))}
@@ -126,11 +136,25 @@ export function ExpensesPage({ validation = false }: { validation?: boolean }) {
         </>
       )}
 
-      <label className="search">
-        <Icon name="search" />
-        <input type="search" placeholder="Rechercher un objet, un bénéficiaire…" value={q}
-          onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
-      </label>
+      <ListToolbar q={q} onSearch={setQ} placeholder="Rechercher un objet, un bénéficiaire…" periodHint="date de la dépense"
+        empty={items.length === 0}
+        spec={() => ({
+          title: validation ? 'Dépenses à valider' : 'Dépenses',
+          organisation: structure?.acronym ?? structure?.name,
+          subtitle: [!validation && filter.key !== 'toutes' && filter.label, period.label && `Période : ${period.label.toLowerCase()}`, search && `Recherche : ${search}`].filter(Boolean).join(' · '),
+          rows: items,
+          columns: [
+            { label: 'Date', value: (e) => e.spent_on, type: 'date' },
+            { label: 'Marché ou commande', value: (e) => e.subject_label ?? 'Frais généraux', width: 40 },
+            { label: 'Objet', value: (e) => e.label, width: 45 },
+            { label: 'Bénéficiaire', value: (e) => e.beneficiary, width: 26 },
+            { label: 'Catégorie', value: (e) => e.category.name, width: 22 },
+            { label: 'Montant (FCFA)', value: (e) => e.amount, type: 'money' },
+            { label: 'Statut', value: (e) => STATUS[e.status].label, width: 14 },
+            { label: 'Demandée par', value: (e) => e.requester?.name, width: 20 },
+            { label: 'Payée le', value: (e) => e.paid_on, type: 'date' },
+          ],
+        })} />
 
       {list.isError && <div className="alert alert-error">{errorMessage(list.error)}</div>}
 
