@@ -25,3 +25,13 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Interface React construite par deploy/build-frontend.sh (ne pas versionner)
+/public/index.html
+/public/assets
+/public/icons
+/public/favicon.svg
+/public/sw.js
+/public/registerSW.js
+/public/workbox-*.js
+/public/manifest.webmanifest
