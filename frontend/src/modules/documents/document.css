@@ -562,6 +562,47 @@ body.doc-open {
 }
 
 
+/* Téléphone, pendant la modification : la feuille prend la largeur de l'écran (pas de zoom,
+   qui dérègle le curseur), l'en-tête suit la largeur et la barre de mise en forme reste visible. */
+@media (max-width: 640px) {
+  .docwin.is-editing .papers {
+    justify-content: stretch;
+  }
+  .docwin.is-editing .papers .paper {
+    width: 100%;
+    min-height: 0;
+  }
+  .docwin.is-editing .paper-frame {
+    height: auto;
+  }
+  .docwin.is-editing .paper-foot {
+    display: none;
+  }
+  .docwin.is-editing .paper-body {
+    padding: 4mm 4mm 6mm;
+  }
+  .docwin.is-editing .editor-toolbar {
+    top: calc(var(--safe-top, 0px) + 64px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -4mm;
+    padding: 6px 4mm;
+  }
+  .docwin.is-editing .editor-toolbar > * {
+    flex: none;
+  }
+  .docwin.is-editing .editor-area {
+    outline-offset: 3px;
+  }
+}
+
+/* Écran tactile : texte de l'éditeur à 16 px, sinon l'iPhone zoome à chaque toucher. */
+@media (pointer: coarse) {
+  .editor-area {
+    font-size: 16px;
+  }
+}
+
 /* ----- Impression : seulement les feuilles, en-tête et pied de page sur chaque page ----- */
 @page {
   size: A4;
@@ -646,6 +687,19 @@ body.doc-open {
   }
   .print-band-foot {
     bottom: 0;
+  }
+  /* Safari, iPhone et iPad : pas de bandeaux fixes (voir shared/lib/printMode.ts).
+     L'en-tête et le pied de page s'impriment dans la feuille, le pied en bas de la page. */
+  .print-flow .print-band {
+    display: none !important;
+  }
+  .print-flow .paper-head,
+  .print-flow .paper-foot {
+    visibility: visible;
+  }
+  .print-flow .paper-frame {
+    /* Un peu moins qu'un A4 : Safari ajoute ses propres marges et réduit la feuille pour qu'elle tienne. */
+    height: 285mm;
   }
   .doc-content {
     overflow: visible;

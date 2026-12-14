@@ -9,6 +9,9 @@ import { App } from './app/App'
 import { SessionProvider } from './modules/core/auth/session'
 import { PwaProvider } from './shared/pwa/PwaProvider'
 import { ToastProvider } from './shared/ui/Toast'
+import { applyPrintMode } from './shared/lib/printMode'
+
+applyPrintMode()
 
 const queryClient = new QueryClient({
   defaultOptions: {

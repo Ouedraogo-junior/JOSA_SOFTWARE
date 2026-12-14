@@ -202,14 +202,14 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                   <input type="checkbox" checked={withSign} onChange={(e) => setWithSign(e.target.checked)} /> Signature et cachet
                 </label>
               )}
-              <div className="zoom" role="group" aria-label="Zoom">
+              {!editing && <div className="zoom" role="group" aria-label="Zoom">
                 <button type="button" onClick={() => step(-0.1)} aria-label="Réduire le zoom">−</button>
                 <button type="button" className="zoom-value" onClick={() => setZoom(zoom === 'fit' ? 1 : 'fit')}
                   title={zoom === 'fit' ? 'Afficher en taille réelle' : 'Ajuster à la fenêtre'}>
                   {zoom === 'fit' ? 'Ajusté' : `${Math.round(scale * 100)} %`}
                 </button>
                 <button type="button" onClick={() => step(0.1)} aria-label="Agrandir le zoom">+</button>
-              </div>
+              </div>}
             </div>
 
             <div className="doc-actions">
