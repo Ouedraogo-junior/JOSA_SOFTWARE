@@ -466,25 +466,40 @@ body.doc-open {
 
 .sign-images {
   position: relative;
-  height: 26mm;
+  height: 32mm;
   width: 100%;
 }
 
 .sign-img {
   position: absolute;
-  left: 4mm;
-  top: 2mm;
-  max-height: 20mm;
-  max-width: 38mm;
+  left: 2mm;
+  top: 3mm;
+  max-height: 24mm;
+  max-width: 40mm;
 }
 
 .stamp-img {
   position: absolute;
-  right: 2mm;
+  right: 0;
   top: 0;
-  max-height: 26mm;
-  max-width: 30mm;
-  opacity: 0.92;
+  max-height: 32mm;
+  max-width: 36mm;
+  opacity: 0.95;
+}
+
+/* Une seule image (cachet avec la signature déjà dessus, ou signature seule) :
+   plus grande et centrée sous la fonction. */
+.sign-images:has(> img:only-child) {
+  height: 30mm;
+}
+
+.sign-images > img:only-child {
+  left: 50%;
+  right: auto;
+  top: 0;
+  transform: translateX(-50%);
+  max-height: 30mm;
+  max-width: 72mm;
 }
 
 .sign-name {
