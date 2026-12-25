@@ -1,28 +1,28 @@
 import type { Branding, DocResponse } from './api'
-import { generatedHtml } from './letterheadHtml'
+import { filePages } from './filePages'
 
 /**
- * « Télécharger (Word) » de la maquette : le document en HTML que Word ouvre directement,
- * pour signer à la main ou retoucher. L'en-tête et le pied de page sont repris en images.
+ * « Télécharger (Word) » : un vrai fichier .docx, fidèle à l'aperçu et modifiable dans Word.
+ * La bibliothèque n'est chargée qu'au premier téléchargement.
  */
-export function downloadWord(d: DocResponse, b: Branding) {
-  const origin = window.location.origin
-  const img = (url: string | null) => (url ? `<img src="${new URL(url, origin).href}" style="width:100%">` : '')
-  const sign = `<p style="text-align:right;margin-top:24pt"><b>${d.sign.company}</b><br><b>${d.sign.title}</b><br><br><br><br><b><u>${d.sign.name ?? ''}</u></b><br>Fait à ${d.sign.place}, le ${d.sign.date}</p>`
-  const images = (b.letterhead_mode ?? (b.header_url || b.footer_url ? 'image' : 'generated')) === 'image'
-  const generated = images ? null : generatedHtml(b)
-  const head = generated ? generated.header : img(b.header_url)
-  const foot = generated ? generated.footer : img(b.footer_url)
-  const body = d.sections.map((s, i) =>
-    `${i ? '<br style="page-break-before:always">' : ''}${head}<div>${s.html}</div>${s.sign ? sign : ''}${foot}`).join('')
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">
-<style>body{font-family:Arial,sans-serif;font-size:10.5pt} table{border-collapse:collapse;width:100%} td,th{border:1px solid #222;padding:3pt 4pt;vertical-align:middle}
-th{background:#d9d9d9} .title{text-align:center;font-weight:bold;text-decoration:underline;font-size:13pt} .right{text-align:right} .center{text-align:center}
-.justify{text-align:justify} .c{text-align:center} .r{text-align:right} .missing{background:#fff3c4}</style></head><body>${body}</body></html>`
-  const url = URL.createObjectURL(new Blob(['﻿', html], { type: 'application/msword' }))
+export async function downloadWord(d: DocResponse, b: Branding, withSign: boolean) {
+  const { buildWord } = await import('./wordDocument')
+  const blob = await buildWord(d, b, { withSign, short: onePage(d), pages: (s) => filePages(s.file!).catch(() => []) })
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${d.title} - ${d.market.title.slice(0, 50)}.doc`.replace(/[\\/:*?"<>|]/g, '-')
+  a.download = `${d.title} - ${d.market.title.slice(0, 50).trim()}.docx`.replace(/[\\/:*?"<>|\n]/g, '-')
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+/** Sections qui tiennent sur une feuille dans l'aperçu : elles seules sont centrées en hauteur. */
+function onePage(d: DocResponse): boolean[] {
+  const sheets = Array.from(document.querySelectorAll('.papers > .paper:not(.paper-file)'))
+  let k = 0
+  return d.sections.map((s) => {
+    if (s.file) return false
+    const r = sheets[k++]?.getBoundingClientRect()
+    return !!r && r.width > 0 && r.height / r.width <= (297 / 210) * 1.01
+  })
 }

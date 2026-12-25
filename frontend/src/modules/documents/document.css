@@ -371,6 +371,7 @@ body.doc-open {
 }
 
 .doc-content .lot-line {
+  border: 0;
   margin: 4pt 0 10pt;
 }
 

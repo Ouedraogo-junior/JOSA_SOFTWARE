@@ -1,5 +1,5 @@
 import type { Branding } from './api'
-import { contacts, ids, lines } from './letterheadHtml'
+import { contacts, ids, lines } from './letterheadText'
 
 /**
  * Papier à en-tête généré : composé à partir du logo, des informations et des couleurs de la structure,

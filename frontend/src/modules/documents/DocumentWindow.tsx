@@ -40,6 +40,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
   const [templateBody, setTemplateBody] = useState<{ id: number; body: string } | null>(null)
   const [saveAs, setSaveAs] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [wording, setWording] = useState(false)
   const [full, setFull] = useState(() => window.innerWidth < 900)
   const [zoom, setZoom] = useState<number | 'fit'>('fit')
   const [fitZoom, setFitZoom] = useState(1)
@@ -175,6 +176,18 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
     return () => { if (!had) root.classList.remove('print-flow') }
   }, [hasFiles])
 
+  async function toWord() {
+    if (!d || !b) return
+    setWording(true)
+    try {
+      await downloadWord(d, b, withSign)
+    } catch {
+      toast('Le fichier Word n’a pas pu être créé. Vérifiez la connexion et réessayez.', 'error')
+    } finally {
+      setWording(false)
+    }
+  }
+
   const saveAsTemplate = () => {
     const body = editor.current?.body()
     if (!body || !saveAs?.trim()) return
@@ -268,7 +281,11 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                   {replaceable && !own && (
                     <button className="btn" disabled={busy} onClick={() => ownInput.current?.click()}><Icon name="upload" /> Utiliser mon fichier</button>
                   )}
-                  {!own && <button className="btn" onClick={() => downloadWord({ ...d, sections: d.sections.filter((s) => !s.file) }, b)}><Icon name="download" /> Télécharger (Word)</button>}
+                  {!own && (
+                    <button className="btn" disabled={busy || wording} onClick={toWord}>
+                      <Icon name="download" /> {wording ? 'Préparation…' : 'Télécharger (Word)'}
+                    </button>
+                  )}
                   <button className="btn btn-primary" onClick={() => window.print()}><Icon name="print" /> Imprimer / PDF</button>
                 </>
               ) : (
