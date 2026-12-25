@@ -7,13 +7,15 @@ interface SheetProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** Fenêtre large sur ordinateur (tableaux). */
+  wide?: boolean
 }
 
 /**
  * Panneau de formulaire : glisse du bas sur téléphone (plein écran),
  * s'affiche en fenêtre centrée sur ordinateur. Échap ou le fond le ferment.
  */
-export function Sheet({ title, onClose, children, footer }: SheetProps) {
+export function Sheet({ title, onClose, children, footer, wide }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -36,7 +38,7 @@ export function Sheet({ title, onClose, children, footer }: SheetProps) {
 
   return (
     <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={panel}>
+      <div className={`sheet${wide ? ' sheet-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={panel}>
         <header className="sheet-head">
           <h2>{title}</h2>
           <button type="button" className="btn btn-ghost icon-btn" onClick={onClose} aria-label="Fermer">

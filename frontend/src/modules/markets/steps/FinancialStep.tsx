@@ -3,6 +3,8 @@ import { errorMessage } from '../../../shared/api/client'
 import { fieldErrors, useList } from '../../../shared/api/resources'
 import { enLettres } from '../../../shared/lib/enLettres'
 import { fcfa, num } from '../../../shared/lib/format'
+import { useDraft } from '../../../shared/lib/useDraft'
+import { DraftBanner } from '../../../shared/ui/DraftBanner'
 import { FormFields } from '../../../shared/ui/form/FormFields'
 import type { FieldDef, Values } from '../../../shared/ui/form/fields'
 import { Icon } from '../../../shared/ui/Icon'
@@ -10,6 +12,7 @@ import { Sheet } from '../../../shared/ui/Sheet'
 import { useToast } from '../../../shared/ui/Toast'
 import { useMarketWrite, type MarketDetail, type MarketItem, type MarketLot } from '../api'
 import { DocButtons, SideCard, StepBadge, StepFoot } from './common'
+import { ImportItems } from './ImportItems'
 import { useStepSave } from './useStepSave'
 
 type LocalLot = { id: number; name: string; items: MarketItem[] }
@@ -21,6 +24,11 @@ const payload = (l: LocalLot) => ({
   name: l.name,
   items: l.items.map(({ total_ht: _t, ...i }) => i),
 })
+
+/** Délai proposé par défaut sur chaque ligne : le délai d'exécution du marché. */
+const marketDelay = (m: MarketDetail) => (m.execution_days ? `${m.execution_days} jours` : '')
+
+type FinancialDraft = { lots: LocalLot[]; letter: Values }
 
 /** Échec d'enregistrement d'un lot, déjà affiché sous le titre de l'étape. */
 class LotSaveError extends Error {}
@@ -59,8 +67,28 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
     focusRow.current = null
   })
   const [picking, setPicking] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [lotError, setLotError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const defaultDelay = marketDelay(m)
+  const [bulkDelay, setBulkDelay] = useState(defaultDelay)
+
+  // Brouillon : lots modifiés et champs de la lettre, gardés tant qu'ils ne sont pas enregistrés.
+  const letterDirty = (letter.additives ?? null) !== (m.additives ?? null) || (letter.discount ?? null) !== (m.discount ?? null)
+  const draft = useDraft<FinancialDraft>(`market.${m.id}.financiere`,
+    { lots: lots.filter((l) => dirty.has(l.id)), letter }, dirty.size > 0 || letterDirty)
+
+  function restoreDraft() {
+    const saved = draft.found?.value
+    if (!saved) return
+    const known = new Set(lots.map((l) => l.id))
+    const keep = saved.lots.filter((l) => known.has(l.id))
+    setLots((all) => all.map((l) => keep.find((k) => k.id === l.id) ?? l))
+    setDirty(new Set(keep.map((l) => l.id)))
+    setLetter(saved.letter)
+    draft.restored()
+    toast('Saisie reprise. Pensez à enregistrer.')
+  }
 
   const lot = lots[Math.min(sel, lots.length - 1)]
   const rate = m.totals.vat_rate
@@ -77,7 +105,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
   /** « Ligne libre » de la maquette : une ligne vide s'ajoute au tableau. */
   const addBlank = () => {
     const index = lot.items.length
-    change((l) => ({ ...l, items: [...l.items, { ...EMPTY_ITEM, designation: '', origin: 'Burkina Faso', unit: 'Unité', delivery_time: '30 jours' }] }))
+    change((l) => ({ ...l, items: [...l.items, { ...EMPTY_ITEM, designation: '', origin: 'Burkina Faso', unit: 'Unité', delivery_time: defaultDelay || null }] }))
     setExpanded(index)
     focusRow.current = index
   }
@@ -102,6 +130,29 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
       }
     }
   }
+
+  /** Import d'un tableau : les articles sont ajoutés (ou remplacent ceux du lot) et le lot est enregistré aussitôt. */
+  async function importItems(items: MarketItem[], replace: boolean) {
+    const next: LocalLot = { ...lot, items: replace ? items : [...lot.items, ...items] }
+    try {
+      const res = await write.mutateAsync({ method: 'put', url: `/lots/${lot.id}`, data: payload(next) })
+      const fresh = res.lots.find((l) => l.id === lot.id)
+      setLots((all) => all.map((l) => (l.id === lot.id ? (fresh ? toLocal(fresh) : next) : l)))
+      setDirty((d) => { const n = new Set(d); n.delete(lot.id); return n })
+      setLotError(null)
+      setImporting(false)
+      toast(`${items.length} article${items.length > 1 ? 's' : ''} importé${items.length > 1 ? 's' : ''} et enregistré${items.length > 1 ? 's' : ''}.`)
+    } catch (err) {
+      // Échec d'enregistrement : les lignes restent dans le lot, à corriger puis enregistrer.
+      setLots((all) => all.map((l) => (l.id === lot.id ? next : l)))
+      setDirty((d) => new Set(d).add(lot.id))
+      setLotError(firstError(err))
+      setImporting(false)
+    }
+  }
+
+  /** Même délai pour toutes les lignes du lot. */
+  const applyDelay = () => change((l) => ({ ...l, items: l.items.map((it) => ({ ...it, delivery_time: bulkDelay.trim() || null })) }))
 
   async function selectLot(i: number) {
     if (i === sel) return
@@ -148,6 +199,8 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
         <div className="card-b">
           <p className="muted small step-intro">Les articles saisis ici alimentent tous les documents du marché.</p>
           {(error || lotError) && <div className="alert alert-error" role="alert">{lotError ?? error}</div>}
+          {draft.found && <DraftBanner savedAt={draft.found.savedAt} onRestore={restoreDraft} onDiscard={draft.discard}
+            what="Une saisie d'articles non enregistrée" />}
 
           <div className="lot-bar">
             {lots.length > 1 && (
@@ -184,9 +237,19 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
 
           <div ref={area}>
           {lot.items.length === 0 ? (
-            <div className="empty card"><p>Aucun article dans ce lot. Ajoutez-les depuis le catalogue ou en ligne libre.</p></div>
+            <div className="empty card import-empty">
+              <p>Aucun article dans ce lot.</p>
+              <p className="small muted">Vous avez reçu la liste des produits sous forme de tableau (Word, Excel ou PDF) ? Importez-la en une fois.</p>
+              <button type="button" className="btn btn-primary" onClick={() => setImporting(true)}><Icon name="upload" /> Importer un tableau de produits</button>
+            </div>
           ) : (
             <>
+              <div className="delay-bar">
+                <label htmlFor="bulk-delay">Délai de livraison</label>
+                <input id="bulk-delay" value={bulkDelay} placeholder="Ex. 30 jours" onChange={(e) => setBulkDelay(e.target.value)} />
+                <button type="button" className="btn btn-sm" onClick={applyDelay}>Appliquer à toutes les lignes</button>
+                {defaultDelay && <span className="muted tiny">Délai d'exécution du marché : {defaultDelay}</span>}
+              </div>
               {/* Ordinateur : tableau éditable de la maquette */}
               <div className="items-table-wrap">
                 <table className="items-table">
@@ -272,6 +335,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
           </div>
 
           <div className="items-actions">
+            <button type="button" className="btn" onClick={() => setImporting(true)}><Icon name="upload" /> Importer un tableau</button>
             <button type="button" className="btn" onClick={() => setPicking(true)}><Icon name="box" /> Ajouter depuis le catalogue</button>
             <button type="button" className="btn" onClick={addBlank}><Icon name="plus" /> Ligne libre</button>
             {dirty.size > 0 && <span className="dirty-note">Modifications non enregistrées</span>}
@@ -287,7 +351,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
             values={letter} errors={{}} onChange={(n, v) => setLetter((x) => ({ ...x, [n]: v }))} />
 
           <StepFoot done={done} busy={busy || write.isPending}
-            onSave={(complete) => save(letter, complete, saveDirty)} />
+            onSave={async (complete) => { if (await save(letter, complete, saveDirty)) draft.clear() }} />
         </div>
       </section>
 
@@ -332,6 +396,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
       {editing !== null && (
         <ItemSheet
           item={lot.items[editing]}
+          defaultDelay={defaultDelay}
           onClose={() => setEditing(null)}
           onSave={(item) => {
             setItem(editing, item)
@@ -344,11 +409,15 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
           }} />
       )}
       {picking && (
-        <CatalogPicker onClose={() => setPicking(false)} onPick={(items) => {
+        <CatalogPicker defaultDelay={defaultDelay} onClose={() => setPicking(false)} onPick={(items) => {
           change((l) => ({ ...l, items: [...l.items, ...items] }))
           setPicking(false)
           toast(`${items.length} article${items.length > 1 ? 's' : ''} ajouté${items.length > 1 ? 's' : ''}. Pensez à enregistrer.`)
         }} />
+      )}
+      {importing && (
+        <ImportItems defaultDelay={defaultDelay} hasItems={lot.items.length > 0}
+          onClose={() => setImporting(false)} onImport={importItems} />
       )}
     </div>
   )
@@ -374,13 +443,14 @@ const ITEM_FIELDS: FieldDef[] = [
 ]
 
 /** Détail d'un article (téléphone, ou « Détails » d'une ligne sur ordinateur). */
-function ItemSheet({ item, onSave, onClose, onRemove }: {
+function ItemSheet({ item, defaultDelay, onSave, onClose, onRemove }: {
   item: MarketItem | null
+  defaultDelay: string
   onSave: (item: MarketItem) => void
   onClose: () => void
   onRemove?: () => void
 }) {
-  const [values, setValues] = useState<Values>(() => item ? { ...item } : { quantity: 1, unit_price: 0, origin: 'Burkina Faso', delivery_time: '30 jours' })
+  const [values, setValues] = useState<Values>(() => item ? { ...item } : { quantity: 1, unit_price: 0, origin: 'Burkina Faso', delivery_time: defaultDelay })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function submit(e: React.FormEvent) {
@@ -415,7 +485,7 @@ type Product = {
 }
 
 /** « Ajouter depuis le catalogue » de la maquette : cases à cocher et quantités. */
-function CatalogPicker({ onPick, onClose }: { onPick: (items: MarketItem[]) => void; onClose: () => void }) {
+function CatalogPicker({ defaultDelay, onPick, onClose }: { defaultDelay: string; onPick: (items: MarketItem[]) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
   const list = useList<Product>('/products', { per_page: 500, active_only: 1 })
   const [picked, setPicked] = useState<Record<number, number>>({})
@@ -429,7 +499,7 @@ function CatalogPicker({ onPick, onClose }: { onPick: (items: MarketItem[]) => v
       const p = all.find((x) => x.id === Number(id))!
       return {
         product_id: p.id, designation: p.designation, origin: p.origin_country, unit: p.packaging || p.unit,
-        quantity, unit_price: p.reference_price ?? 0, delivery_time: '30 jours', delivery_earliest: null, delivery_latest: null, delivery_place: null,
+        quantity, unit_price: p.reference_price ?? 0, delivery_time: defaultDelay || null, delivery_earliest: null, delivery_latest: null, delivery_place: null,
         requested_spec: null, proposed_spec: p.proposed_spec,
       }
     }))

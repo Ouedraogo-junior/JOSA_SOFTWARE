@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useDraft } from '../../shared/lib/useDraft'
+import { DraftBanner } from '../../shared/ui/DraftBanner'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { errorMessage } from '../../shared/api/client'
 import { fieldErrors, useOptions } from '../../shared/api/resources'
@@ -111,6 +113,21 @@ function OrderBody({ order: o }: { order: OrderDetail }) {
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null)
   const a = computeAmounts(lines, discountType, discountValue, mode, o.amounts.vat_rate)
   const touch = () => setDirty(true)
+  type OrderDraft = { lines: OrderLine[]; discountType: string | null; discountValue: number; mode: typeof mode; notes: string; ext: Values }
+  const draft = useDraft<OrderDraft>(`order.${o.id}`, { lines, discountType, discountValue, mode, notes, ext }, dirty)
+  function restoreDraft() {
+    const d = draft.found?.value
+    if (!d) return
+    if (!locked) setLines(d.lines)
+    setDiscountType(d.discountType)
+    setDiscountValue(d.discountValue)
+    setMode(d.mode)
+    setNotes(d.notes)
+    setExt(d.ext)
+    setDirty(true)
+    draft.restored()
+    toast('Saisie reprise. Pensez à enregistrer.')
+  }
 
   async function run(fn: () => Promise<unknown>, message?: string) {
     try {
@@ -134,7 +151,7 @@ function OrderBody({ order: o }: { order: OrderDetail }) {
   })
   const save = async (message = 'Commande enregistrée.') => {
     const ok = await run(() => write.mutateAsync({ method: 'put', url: '', data: payload() }), message)
-    if (ok) setDirty(false)
+    if (ok) { setDirty(false); draft.clear() }
     return ok
   }
   const openDoc = (type: string) => setParams((p) => { p.set('doc', type); return p })
@@ -151,6 +168,8 @@ function OrderBody({ order: o }: { order: OrderDetail }) {
             {locked && <span className="badge badge-grey">{o.invoice_number ? 'Facturée' : 'Livraison commencée'} : produits figés</span>}
           </div>
           <div className="card-b">
+            {draft.found && !cancelled && <DraftBanner savedAt={draft.found.savedAt} onRestore={restoreDraft} onDiscard={draft.discard}
+              what="Une modification de la commande non enregistrée" />}
             <LinesEditor lines={lines} locked={locked || cancelled} errors={errors}
               onChange={(next) => { setLines(next); touch() }} />
 

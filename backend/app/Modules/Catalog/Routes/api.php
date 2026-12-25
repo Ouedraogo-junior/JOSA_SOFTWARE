@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 // Catalogue : lecture et écriture ouvertes aux agents et à l'administrateur.
 Route::get('/products/categories', [ProductController::class, 'categories']);
+Route::post('/products/bulk', [ProductController::class, 'bulk']);
 Route::apiResource('products', ProductController::class);
 Route::apiResource('authorities', ContractingAuthorityController::class);
 Route::apiResource('clients', ClientController::class);

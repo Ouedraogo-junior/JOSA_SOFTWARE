@@ -1671,3 +1671,291 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- Import de produits (offre financière) ---------- */
+.sheet-wide {
+  height: 94dvh;
+}
+
+.sheet-wide .sheet-body {
+  flex: 1;
+}
+
+.import-source {
+  display: grid;
+  gap: 14px;
+  padding: 6px 0 14px;
+}
+
+.import-paste textarea {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 150px;
+  border: 2px dashed var(--brand-3);
+  border-radius: 12px;
+  padding: 14px;
+  font: inherit;
+  background: var(--bg);
+  resize: vertical;
+}
+
+.import-paste textarea:focus {
+  outline: none;
+  border-style: solid;
+  background: #fff;
+}
+
+.import-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.import-or::before,
+.import-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.import-file {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.import-block {
+  margin-bottom: 16px;
+}
+
+.import-block-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 4px;
+}
+
+.import-block-h h4 {
+  font-size: 14px;
+}
+
+.import-cols,
+.import-preview {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: auto;
+}
+
+.import-cols table,
+.import-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+
+.import-cols th {
+  padding: 6px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  min-width: 140px;
+  text-align: left;
+}
+
+.import-cols select {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-3);
+  background: #fff;
+}
+
+.import-cols select.is-set {
+  color: var(--brand-1);
+  border-color: var(--brand-3);
+  background: #eef4ff;
+}
+
+.import-title {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: pre-line;
+}
+
+.import-cols td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  max-width: 260px;
+  white-space: pre-line;
+  vertical-align: top;
+}
+
+.import-preview {
+  max-height: 46vh;
+}
+
+.import-preview table {
+  min-width: 760px;
+}
+
+.import-preview thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-preview td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-preview input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0 6px;
+  font: inherit;
+  background: transparent;
+}
+
+.import-preview input:not([type='checkbox']):focus {
+  border-color: var(--brand-3);
+  background: #fff;
+  outline: none;
+}
+
+.import-preview .c-check,
+.import-preview .c-no {
+  width: 34px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.import-preview .c-unit {
+  width: 120px;
+}
+
+.import-preview .c-qty {
+  width: 80px;
+}
+
+.import-preview .c-price {
+  width: 110px;
+}
+
+.import-preview .c-spec {
+  width: 220px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.import-preview .clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.import-preview tr.is-off td {
+  opacity: 0.45;
+}
+
+.import-preview tr.is-err td {
+  background: #fff1f1;
+}
+
+.import-preview tr.is-err td:nth-child(2) {
+  color: var(--red, #c62828);
+  font-weight: 700;
+}
+
+.import-err {
+  color: var(--red, #c62828);
+  font-weight: 600;
+}
+
+.import-options {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 10px;
+}
+
+.import-options .field {
+  display: grid;
+  gap: 4px;
+  max-width: 320px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.import-options .field input {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.import-mode {
+  display: grid;
+  gap: 6px;
+}
+
+.import-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.import-foot .form-actions {
+  margin: 0;
+}
+
+.delay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.delay-bar input {
+  width: 140px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+}
+
+@media (max-width: 719px) {
+  .import-preview table {
+    min-width: 640px;
+  }
+}

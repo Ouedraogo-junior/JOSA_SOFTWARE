@@ -13,8 +13,10 @@ export interface LetterEditorHandle {
  * Les champs du marché apparaissent comme des étiquettes : ils suivront les données du marché.
  * values : valeurs du marché (aperçu réel) ; sans values, on affiche le libellé de chaque champ (modèle).
  */
-export function LetterEditor({ body, values, editorRef }: {
+export function LetterEditor({ body, values, editorRef, onInput }: {
   body: string
+  /** Appelé à chaque modification du texte (brouillon automatique). */
+  onInput?: () => void
   values?: Record<string, string | null>
   editorRef: Ref<LetterEditorHandle>
 }) {
@@ -65,7 +67,7 @@ export function LetterEditor({ body, values, editorRef }: {
           ))}
         </select>
       </div>
-      <div ref={el} className="doc-content editor-area" contentEditable suppressContentEditableWarning
+      <div ref={el} className="doc-content editor-area" contentEditable suppressContentEditableWarning onInput={onInput}
         dangerouslySetInnerHTML={{ __html: initial }} />
       <p className="muted tiny no-print editor-help">
         <Icon name="info" className="icon icon-sm" /> Les étiquettes colorées sont des champs remplis automatiquement depuis le marché.

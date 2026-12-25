@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api, errorMessage } from '../../shared/api/client'
 import { todayIso } from '../../shared/lib/format'
+import { clearDraft, readDraft, writeDraft, type Draft } from '../../shared/lib/useDraft'
+import { DraftBanner } from '../../shared/ui/DraftBanner'
 import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
 import { DOC_PARAMS, useBranding, useDocsList, type DocResponse } from './api'
@@ -119,13 +121,34 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
     }
   }
 
+  // Brouillon de la lettre en cours de modification : gardé à chaque frappe, proposé à la réouverture.
+  const draftKey = letter ? `letter.${base}.${type}.${scopeId ?? ''}` : null
+  const [letterDraft, setLetterDraft] = useState<Draft<string> | null>(null)
+  const [draftChecked, setDraftChecked] = useState<string | null>(null)
+  if (draftKey !== draftChecked) {
+    setDraftChecked(draftKey)
+    setLetterDraft(draftKey ? readDraft<string>(draftKey) : null)
+  }
+  const keepDraft = () => {
+    const body = editor.current?.body()
+    if (draftKey && body) writeDraft(draftKey, body)
+  }
+  useEffect(() => {
+    if (!editing) return
+    const onLeave = (e: BeforeUnloadEvent) => { keepDraft(); e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', onLeave)
+    return () => window.removeEventListener('beforeunload', onLeave)
+  })
+  const forgetDraft = () => { if (draftKey) clearDraft(draftKey); setLetterDraft(null) }
+
   const saveForMarket = () => {
     const body = editor.current?.body()
     if (!body) return
     act(async () => {
-      await api.put(`${base}/documents/${type}`, { body, scope_id: scopeId, document_template_id: templateBody?.id ?? letter?.template_id })
+      const templateId = templateBody && templateBody.id > 0 ? templateBody.id : letter?.template_id
+      await api.put(`${base}/documents/${type}`, { body, scope_id: scopeId, document_template_id: templateId })
       await refresh()
-    }, 'Lettre enregistrée pour ce marché.', () => { setEditing(false); setTemplateBody(null) })
+    }, 'Lettre enregistrée pour ce marché.', () => { setEditing(false); setTemplateBody(null); forgetDraft() })
   }
   const saveAsTemplate = () => {
     const body = editor.current?.body()
@@ -225,7 +248,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                   {d.templates.length > 1 && (
                     <label className="doc-control">
                       <span>Partir du modèle</span>
-                      <select value={templateBody?.id ?? ''} onChange={(e) => {
+                      <select value={templateBody && templateBody.id > 0 ? templateBody.id : ''} onChange={(e) => {
                         const t = d.templates.find((x) => x.id === Number(e.target.value))
                         setTemplateBody(t ? { id: t.id, body: t.body } : null)
                       }}>
@@ -237,7 +260,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                   <button className="btn btn-primary" disabled={busy} onClick={saveForMarket}><Icon name="check" /> Enregistrer pour ce marché</button>
                   <button className="btn" disabled={busy} onClick={() => setSaveAs(saveAs === null ? '' : null)}><Icon name="plus" /> Enregistrer comme modèle</button>
                   {letter?.saved && <button className="btn btn-ghost" disabled={busy} onClick={reset}>Revenir au modèle</button>}
-                  <button className="btn btn-ghost" onClick={() => { setEditing(false); setTemplateBody(null); setSaveAs(null) }}>Annuler</button>
+                  <button className="btn btn-ghost" onClick={() => { setEditing(false); setTemplateBody(null); setSaveAs(null); forgetDraft() }}>Annuler</button>
                 </>
               )}
             </div>
@@ -252,6 +275,11 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                   <button className="btn" disabled={busy || !saveAs.trim()} onClick={saveAsTemplate}><Icon name="check" /> Enregistrer le modèle</button>
                 </div>
               </div>
+            )}
+            {!editing && letter && letterDraft && (
+              <DraftBanner savedAt={letterDraft.savedAt} what="Une modification de cette lettre non enregistrée"
+                onDiscard={forgetDraft}
+                onRestore={() => { setTemplateBody({ id: -1, body: letterDraft.value }); setEditing(true); setLetterDraft(null) }} />
             )}
             {!editing && d.sections.some((s) => s.html.includes('class="missing"')) && (
               <div className="note note-warn">
@@ -274,7 +302,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                 {d.sections.map((s, i) => (
                   <PaperSheet key={`${s.type}-${s.lot_id ?? ''}-${s.staff_id ?? ''}-${i}`} b={b}>
                     {editing && i === 0 && letter ? (
-                      <LetterEditor key={templateBody?.id ?? 'current'} editorRef={editor} body={templateBody?.body ?? letter.body} values={letter.values} />
+                      <LetterEditor key={templateBody?.id ?? 'current'} editorRef={editor} onInput={keepDraft} body={templateBody?.body ?? letter.body} values={letter.values} />
                     ) : (
                       <div className="doc-content" dangerouslySetInnerHTML={{ __html: s.html }} />
                     )}

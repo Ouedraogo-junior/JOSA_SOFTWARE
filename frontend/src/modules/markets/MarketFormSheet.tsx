@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useDraft } from '../../shared/lib/useDraft'
+import { DraftBanner } from '../../shared/ui/DraftBanner'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { api, errorMessage } from '../../shared/api/client'
@@ -29,6 +31,8 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [newAuthority, setNewAuthority] = useState(false)
+  const [touched, setTouched] = useState(false)
+  const draft = useDraft<Values>(`market.form.${market?.id ?? 'new'}`, values, touched)
 
   const fields: FieldDef[] = [
     { name: 'title', label: 'Intitulé du marché', required: true, wide: true, type: 'textarea',
@@ -54,7 +58,8 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
     ...(market ? [] : [{ name: 'lots_count', label: 'Nombre de lots', type: 'number' as const, hint: 'Modifiable ensuite.' }]),
   ]
 
-  const change = (n: string, v: unknown) => { setValues((x) => ({ ...x, [n]: v })); setErrors((x) => ({ ...x, [n]: '' })) }
+  const change = (n: string, v: unknown) => { setValues((x) => ({ ...x, [n]: v })); setErrors((x) => ({ ...x, [n]: '' })); setTouched(true) }
+  const cancel = () => { draft.clear(); onClose() }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -66,6 +71,8 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
       const { data } = market
         ? await api.put<MarketDetail>(`/markets/${market.id}`, payload)
         : await api.post<MarketDetail>('/markets', payload)
+      draft.clear()
+      setTouched(false)
       qc.setQueryData(marketKey(data.id), data)
       qc.invalidateQueries({ queryKey: ['/markets'], predicate: (q) => q.queryKey[1] !== 'detail' })
       qc.invalidateQueries({ queryKey: ['/alerts'] })
@@ -90,7 +97,7 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
     <Sheet title={market ? 'Modifier la fiche du marché' : 'Nouveau marché public'} onClose={onClose}
       footer={(
         <div className="form-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
+          <button type="button" className="btn btn-ghost" onClick={cancel}>Annuler</button>
           <button type="submit" form="market-form" className="btn btn-primary" disabled={busy}>
             {busy ? 'Enregistrement…' : market ? 'Enregistrer' : 'Créer le marché'}
           </button>
@@ -103,6 +110,10 @@ export function MarketFormSheet({ market, onClose }: { market: MarketDetail | nu
       )}
       <form id="market-form" onSubmit={submit} noValidate>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
+        {draft.found && (
+          <DraftBanner savedAt={draft.found.savedAt} what="Une saisie de la fiche non enregistrée"
+            onRestore={() => { setValues(draft.found!.value); setTouched(true); draft.restored() }} onDiscard={draft.discard} />
+        )}
         <FormFields fields={fields.slice(0, 2)} values={values} errors={errors} onChange={change} />
         {/* La nouvelle autorité se saisit juste sous son champ. */}
         {newAuthority && (

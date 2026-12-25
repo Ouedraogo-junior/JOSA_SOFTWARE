@@ -44,6 +44,34 @@ class CatalogTest extends TestCase
             ->assertJsonPath('meta.can_write', true);
     }
 
+    public function test_import_rapproche_et_cree_les_produits(): void
+    {
+        $existing = $this->within($this->josa, fn () => Product::create(['designation' => 'Seringue 5 ml', 'packaging' => 'Boîte de 100', 'reference_price' => 4500]));
+        $other = Structure::factory()->create();
+        $this->within($other, fn () => Product::create(['designation' => 'Gants latex']));
+
+        $items = [
+            ['designation' => '  SERINGUE  5 ml '],                         // même produit, casse et espaces différents
+            ['designation' => 'Gants latex', 'unit' => 'Boîte', 'reference_price' => 3000], // existe ailleurs : créé ici
+            ['designation' => 'Gants latex'],                                // doublon dans le tableau : pas recréé
+        ];
+
+        // Sans création : seul le produit connu est rapproché.
+        $this->actingIn($this->josa, Role::Agent)->postJson('/api/products/bulk', ['items' => $items])
+            ->assertOk()
+            ->assertJsonPath('items.0.product_id', $existing->id)
+            ->assertJsonPath('items.0.reference_price', 4500)
+            ->assertJsonPath('items.1', null)
+            ->assertJsonPath('created', 0);
+
+        $res = $this->postJson('/api/products/bulk', ['create' => true, 'items' => $items])
+            ->assertOk()
+            ->assertJsonPath('created', 1)
+            ->assertJsonPath('items.1.unit', 'Boîte');
+        $this->assertSame($res->json('items.1.product_id'), $res->json('items.2.product_id'));
+        $this->within($this->josa, fn () => $this->assertSame(2, Product::count()));
+    }
+
     public function test_un_produit_d_une_autre_structure_est_introuvable(): void
     {
         $other = Structure::factory()->create();

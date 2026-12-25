@@ -384,6 +384,10 @@ fieldset.plain {
     max-height: 88vh;
     border-radius: 14px;
   }
+  .sheet-wide {
+    width: min(1180px, 100%);
+    height: 88vh;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -712,4 +716,23 @@ fieldset.plain {
   .list-toolbar-side {
     justify-content: flex-end;
   }
+}
+
+/* ---------- Brouillon retrouvé ---------- */
+.draft-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #f3c98b;
+  border-radius: 10px;
+  background: #fff7e8;
+  font-size: 13.5px;
+}
+
+.draft-banner .grow {
+  flex: 1;
+  min-width: 180px;
 }

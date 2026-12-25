@@ -42,7 +42,7 @@ class MarketLotController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:500'],
-            'items' => ['present', 'array', 'max:300'],
+            'items' => ['present', 'array', 'max:1000'],
             'items.*.id' => ['nullable', 'integer', Rule::in($lot->items()->pluck('id')->all())],
             'items.*.product_id' => ['nullable', Rule::exists('products', 'id')->where('structure_id', $sid)],
             'items.*.designation' => ['required', 'string', 'max:500'],
