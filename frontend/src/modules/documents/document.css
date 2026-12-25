@@ -245,9 +245,10 @@ body.doc-open {
   vertical-align: top;
 }
 
+/* Un document court est centré dans la hauteur de la page ; un document long la remplit, rien ne change pour lui. */
 .paper-body {
-  padding: 6mm 16mm 8mm;
-  vertical-align: top;
+  padding: 5mm 16mm 4mm;
+  vertical-align: middle;
 }
 
 .lh-img {
@@ -399,6 +400,11 @@ body.doc-open {
   vertical-align: middle;
 }
 
+.doc-table.tight th,
+.doc-table.tight td {
+  padding: 1.5pt 5pt;
+}
+
 .doc-table th {
   background: #d9d9d9;
   font-weight: 700;
@@ -444,6 +450,16 @@ body.doc-open {
   line-height: 1.35;
 }
 
+.cover-offer {
+  margin: 16pt 0 0;
+}
+
+.cover-offer > div {
+  text-align: center;
+  font-size: 20pt;
+  letter-spacing: 0.06em;
+}
+
 .cover p {
   margin-bottom: 16pt;
 }
@@ -457,7 +473,7 @@ body.doc-open {
   display: grid;
   justify-items: center;
   width: 62mm;
-  margin: 14pt 0 0 auto;
+  margin: 8pt 0 0 auto;
   text-align: center;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10.5pt;
@@ -657,8 +673,13 @@ body.doc-open {
   .papers {
     display: block;
   }
+  .paper-body {
+    padding-top: 4mm;
+    padding-bottom: 1mm;
+  }
   .paper-frame {
-    height: auto;
+    /* Une page entière (à 1 mm près, pour ne pas en ouvrir une seconde) : le document court reste centré. */
+    height: 296mm;
   }
   .paper {
     width: 210mm;
@@ -809,116 +830,133 @@ body.doc-open {
 /* ----- Factures (proforma, définitive) ----- */
 .inv {
   --doc: var(--brand-doc, #1f3a5f);
-  font-size: 10.5pt;
+  font-size: 9.5pt;
+  line-height: 1.35;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+
+/* Factures et bordereaux : marges latérales réduites, toute la largeur profite au tableau. */
+.paper-body:has(.inv) {
+  padding: 4mm 11mm 5mm;
 }
 
 .inv-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: baseline;
   gap: 16px;
-  padding-bottom: 10px;
-  border-bottom: 3px solid var(--doc);
-  margin-bottom: 14px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--doc);
+  margin-bottom: 8px;
+}
+
+.inv-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
 }
 
 .inv-title span {
-  display: block;
-  font-size: 19pt;
+  font-size: 14pt;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--doc);
 }
 
 .inv-title b {
-  font-size: 11pt;
-  color: #555;
+  font-size: 10.5pt;
+  color: #444;
 }
 
 .inv-meta {
-  display: grid;
-  gap: 3px;
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 16px;
 }
 
 .inv-meta div {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .inv-meta span {
-  color: #777;
-  font-size: 9pt;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: #666;
+  font-size: 8.5pt;
 }
 
 .inv-parties {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: 10px;
-  margin-bottom: 14px;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .inv-box {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   align-content: start;
-  padding: 9px 11px;
+  padding: 5px 8px;
   border: 1px solid #d9dee6;
-  border-left: 4px solid var(--doc);
-  border-radius: 4px;
+  border-left: 3px solid var(--doc);
+  border-radius: 3px;
   background: #f7f9fc;
+  font-size: 9pt;
 }
 
 .inv-label {
-  font-size: 8.5pt;
+  font-size: 7.5pt;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   color: var(--doc);
 }
 
 .inv-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+  font-size: 9pt;
 }
 
 .inv-table th {
   background: var(--doc);
   color: #fff;
-  font-size: 9pt;
+  font-size: 8pt;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding: 6px 7px;
+  line-height: 1.2;
+  padding: 4px 5px;
   text-align: left;
+  vertical-align: middle;
 }
 
 .inv-table td {
-  padding: 5px 7px;
+  padding: 3px 5px;
   border-bottom: 1px solid #e3e7ee;
   vertical-align: top;
+}
+
+.inv-table tr {
+  break-inside: avoid;
 }
 
 .inv-table tbody tr:nth-child(even) td {
   background: #f8fafc;
 }
 
-.inv-table td:nth-child(n + 3),
-.inv-table th:nth-child(n + 3) {
-  text-align: right;
-  white-space: nowrap;
+.inv-table .c {
+  text-align: center;
 }
 
-.inv-table td:nth-child(4),
-.inv-table th:nth-child(4) {
-  text-align: center;
-  white-space: normal;
+.inv-table .r {
+  text-align: right;
+}
+
+.inv-table td.r {
+  white-space: nowrap;
 }
 
 .inv-table tr.inv-lot td {
@@ -930,10 +968,10 @@ body.doc-open {
 
 .inv-totals {
   margin-left: auto;
-  width: 55%;
+  width: 46%;
   display: grid;
   border: 1px solid #d9dee6;
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
   break-inside: avoid;
 }
@@ -942,7 +980,7 @@ body.doc-open {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 5px 10px;
+  padding: 3px 8px;
   border-bottom: 1px solid #e3e7ee;
 }
 
@@ -950,23 +988,26 @@ body.doc-open {
   border-bottom: 0;
   background: var(--doc);
   color: #fff;
-  font-size: 11.5pt;
+  font-size: 10.5pt;
 }
 
-.inv-words {
-  margin: 14px 0 10px;
-  padding: 8px 11px;
-  border: 1px dashed #c3cad6;
-  border-radius: 4px;
+.doc-content .inv-words {
+  margin: 8px 0 5px;
   break-inside: avoid;
 }
 
 .inv-pay {
-  display: grid;
-  gap: 2px;
-  font-size: 9.5pt;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 8.5pt;
   color: #444;
-  margin-bottom: 12px;
+}
+
+/* Signature au plus près des totaux, pour qu'une facture courte tienne sur une page. */
+.paper-body:has(.inv) .sign-block {
+  margin-top: 6pt;
+  font-size: 9.5pt;
 }
 
 /* ----- Bordereau de livraison ----- */

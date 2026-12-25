@@ -87,53 +87,11 @@
   grid-column: 1 / -1;
 }
 
-.oline-head {
-  display: none;
-}
-
+/* Ordinateur : la désignation sur toute la largeur, les autres champs en dessous sur une ligne. */
 @media (min-width: 900px) {
-  .olines {
-    gap: 0;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    overflow: hidden;
-  }
   .oline {
-    grid-template-columns: 1.8fr 0.8fr 1fr 70px 110px 100px 36px;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
-    padding: 6px 8px;
-    align-items: center;
-  }
-  .oline:last-child {
-    border-bottom: 0;
-  }
-  .oline label > span {
-    display: none;
-  }
-  .oline-name {
-    grid-column: auto;
-    padding-right: 0;
-  }
-  .oline-del {
-    position: static;
-  }
-  .oline-deliv {
-    grid-column: 1 / -1;
-    margin-top: -4px;
-  }
-  .oline-head {
-    display: grid;
-    background: var(--bg);
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ink-3);
-  }
-  .oline-head span:nth-child(n + 4) {
-    text-align: right;
+    grid-template-columns: 0.8fr 1.2fr 0.9fr 66px 96px 88px;
+    padding: 8px 10px 10px;
   }
 }
 

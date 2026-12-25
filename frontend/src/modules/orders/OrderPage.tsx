@@ -420,12 +420,14 @@ function LinesEditor({ lines, locked, errors, onChange }: {
 }) {
   const products = useOptions<{ id: number; designation: string; brand: string | null; packaging: string | null; unit: string | null; reference_price: number | null }>('/products')
   const [pick, setPick] = useState('')
+  // Un nouveau produit reprend le délai de la ligne précédente.
+  const lastDelay = lines[lines.length - 1]?.delivery_time ?? null
   const update = (i: number, patch: Partial<OrderLine>) => onChange(lines.map((l, k) => (k === i ? { ...l, ...patch } : l)))
 
   function addProduct(id: string) {
     const p = products.data?.find((x) => String(x.id) === id)
     if (!p) return
-    onChange([...lines, { product_id: p.id, designation: p.designation, brand: p.brand, unit: p.packaging || p.unit, quantity: 1, unit_price: p.reference_price ?? 0 }])
+    onChange([...lines, { product_id: p.id, designation: p.designation, brand: p.brand, unit: p.packaging || p.unit, delivery_time: lastDelay, quantity: 1, unit_price: p.reference_price ?? 0 }])
     setPick('')
   }
 
@@ -435,7 +437,6 @@ function LinesEditor({ lines, locked, errors, onChange }: {
         <p className="muted small">Aucun produit : ajoutez-les depuis le catalogue ou en ligne libre.</p>
       ) : (
         <div className="olines">
-          <div className="oline oline-head" aria-hidden><span>Produit</span><span>Marque</span><span>Conditionnement</span><span>Qté</span><span>Prix unit. HT</span><span>Total</span><span /></div>
           {lines.map((l, i) => (
             <div key={l.id ?? `n${i}`} className="oline">
               <label className="oline-name"><span>Produit</span>
@@ -443,6 +444,7 @@ function LinesEditor({ lines, locked, errors, onChange }: {
                   onChange={(e) => update(i, { designation: e.target.value })} /></label>
               <label><span>Marque</span><input value={l.brand ?? ''} disabled={locked} placeholder="—" onChange={(e) => update(i, { brand: e.target.value || null })} /></label>
               <label><span>Conditionnement</span><input value={l.unit ?? ''} disabled={locked} onChange={(e) => update(i, { unit: e.target.value || null })} /></label>
+              <label><span>Délai</span><input value={l.delivery_time ?? ''} disabled={locked} placeholder={locked ? '—' : '15 jours'} onChange={(e) => update(i, { delivery_time: e.target.value || null })} /></label>
               <label><span>Qté</span><input inputMode="decimal" className="r" value={l.quantity} disabled={locked}
                 aria-invalid={errors[`lines.${i}.quantity`] ? true : undefined} onChange={(e) => update(i, { quantity: e.target.value.replace(',', '.') })} /></label>
               <label><span>Prix unit. HT</span><input inputMode="numeric" className="r" value={num(l.unit_price)} disabled={locked}
@@ -461,7 +463,7 @@ function LinesEditor({ lines, locked, errors, onChange }: {
             <option value="">+ Ajouter un produit du catalogue…</option>
             {products.data?.map((p) => <option key={p.id} value={p.id}>{p.designation}{p.brand ? ` — ${p.brand}` : ''}{p.packaging ? ` (${p.packaging})` : ''}</option>)}
           </select>
-          <button type="button" className="btn btn-sm" onClick={() => onChange([...lines, { product_id: null, designation: '', brand: null, unit: null, quantity: 1, unit_price: 0 }])}>
+          <button type="button" className="btn btn-sm" onClick={() => onChange([...lines, { product_id: null, designation: '', brand: null, unit: null, delivery_time: lastDelay, quantity: 1, unit_price: 0 }])}>
             <Icon name="plus" /> Ligne libre
           </button>
           <Link to="/catalogue" className="tiny">Gérer le catalogue</Link>

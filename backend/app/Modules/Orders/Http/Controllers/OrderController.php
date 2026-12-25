@@ -144,6 +144,7 @@ class OrderController extends Controller
             'lines.*.designation' => ['required', 'string', 'max:255'],
             'lines.*.brand' => ['nullable', 'string', 'max:120'],
             'lines.*.unit' => ['nullable', 'string', 'max:120'],
+            'lines.*.delivery_time' => ['nullable', 'string', 'max:150'],
             'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'lines.*.unit_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
         ], [
@@ -172,7 +173,7 @@ class OrderController extends Controller
         $existing = $order->lines()->get()->keyBy('id');
         $keep = [];
         foreach (array_values($rows) as $i => $row) {
-            $attributes = collect($row)->only(['product_id', 'designation', 'brand', 'unit', 'quantity', 'unit_price'])->all() + ['position' => $i + 1];
+            $attributes = collect($row)->only(['product_id', 'designation', 'brand', 'unit', 'delivery_time', 'quantity', 'unit_price'])->all() + ['position' => $i + 1];
             if (! empty($row['id']) && $existing->has($row['id'])) {
                 $existing[$row['id']]->update($attributes);
                 $keep[] = (int) $row['id'];

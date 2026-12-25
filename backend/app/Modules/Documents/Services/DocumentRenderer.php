@@ -10,6 +10,7 @@ use App\Modules\Documents\Models\DocumentTemplate;
 use App\Modules\Documents\Models\MarketDocument;
 use App\Modules\Documents\Models\MarketDocumentFile;
 use App\Modules\Documents\Support\DocumentCatalog;
+use App\Modules\Documents\Support\InvoiceTable;
 use App\Modules\Documents\Support\NumberToWords;
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketItem;
@@ -162,7 +163,7 @@ class DocumentRenderer
             return '<tr><td class="c">'.($i + 1).'</td><td>'.$name.'</td><td class="c">'.$copies.'</td></tr>';
         })->implode('');
 
-        return '<table class="doc-table"><thead><tr><th style="width:8%">N°</th><th>Désignation des pièces</th><th style="width:24%">Nombre d’exemplaires</th></tr></thead><tbody>'
+        return '<table class="doc-table tight"><thead><tr><th style="width:8%">N°</th><th>Désignation des pièces</th><th style="width:24%">Nombre d’exemplaires</th></tr></thead><tbody>'
             .$body.'</tbody></table>';
     }
 
@@ -378,14 +379,14 @@ class DocumentRenderer
         $multi = $won->count() > 1;
         $n = 0;
         $rows = $won->map(function (MarketLot $lot) use ($m, $multi, &$n) {
-            $head = $multi ? '<tr class="inv-lot"><td colspan="6">'.$this->lotLabel($m, $lot, true).'</td></tr>' : '';
+            $head = $multi ? InvoiceTable::group($this->lotLabel($m, $lot, true)) : '';
 
-            return $head.$lot->items->map(function (MarketItem $i) use (&$n) {
+            return $head.$lot->items->map(function (MarketItem $i) use ($m, &$n) {
                 $n++;
 
-                return '<tr><td class="c">'.$n.'</td><td>'.e($i->designation).'</td><td class="c">'.$this->qty($i->awardedQuantity())
-                    .'</td><td class="c">'.e((string) $i->unit).'</td><td class="r">'.$this->money($i->awardedUnitPrice())
-                    .'</td><td class="r">'.$this->money($i->awardedTotal()).'</td></tr>';
+                return InvoiceTable::row($n, $i->designation, $this->qty($i->awardedQuantity()), $i->unit,
+                    $i->delivery_time ?: ($m->execution_days ? "{$m->execution_days} jours" : null),
+                    $this->money($i->awardedUnitPrice()), $this->money($i->awardedTotal()));
             })->implode('');
         })->implode('');
 
@@ -407,9 +408,7 @@ class DocumentRenderer
             .($a->city ? '<span>'.e($a->city).'</span>' : '').'</div>'
             .'<div class="inv-box"><span class="inv-label">Objet</span><b>'.e($m->title).'</b>'
             .($m->notice_reference ? '<span>'.e($v['avis_libelle']).' '.e($m->notice_reference).'</span>' : '').'</div></div>'
-            .'<table class="inv-table"><thead><tr><th style="width:6%">N°</th><th>Désignation</th><th style="width:10%">Quantité</th>'
-            .'<th style="width:16%">Conditionnement</th><th style="width:15%">Prix unitaire (HTVA)</th><th style="width:16%">Prix total (HTVA)</th></tr></thead>'
-            .'<tbody>'.($rows ?: $this->emptyRow(6)).'</tbody></table>'
+            .InvoiceTable::render($rows)
             .$totals
             .'<p class="inv-words">Arrêtée la présente '.e($word).' à la somme de : <b>'.e(NumberToWords::convert($t['offer'])).' ('.$this->money($t['offer']).') francs CFA '
             .($m->amounts_mode === 'TTC' ? 'TTC' : 'hors TVA').'</b>.</p>'
@@ -497,7 +496,8 @@ class DocumentRenderer
             .'<p class="center"><b>Émis le : '.e((string) $v['marche_date_avis']).($m->review ? ' (Revue des marchés publics : '.e($m->review).')' : '').'</b></p>'
             .'<p class="center"><b>Autorité contractante : '.e((string) $v['autorite_sigle']).'</b></p>'
             .($m->funding_source ? '<p class="center big">Financement : '.e($m->funding_source).'</p>' : '')
-            .$lots.'<p class="center cover-by"><b>Soumissionnaire : '.e((string) $v['structure_nom']).'</b></p></div>';
+            .$lots.'<p class="center cover-by"><b>Soumissionnaire : '.e((string) $v['structure_nom']).'</b></p>'
+            .'<div class="cover-box cover-offer"><div>OFFRE TECHNIQUE</div></div></div>';
     }
 
     private function qualification(Market $m, array $v): string

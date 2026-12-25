@@ -28,6 +28,7 @@ export interface OrderLine {
   designation: string
   brand: string | null
   unit: string | null
+  delivery_time: string | null
   quantity: number | string
   unit_price: number
   total?: number

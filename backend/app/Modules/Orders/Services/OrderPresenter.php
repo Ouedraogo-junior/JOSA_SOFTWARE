@@ -47,7 +47,7 @@ class OrderPresenter
             'discount_value' => $o->discount_value,
             'notes' => $o->notes,
             'external' => $o->external ?: new \stdClass,
-            'lines' => $o->lines->map(fn (OrderLine $l) => $l->only(['id', 'product_id', 'position', 'designation', 'brand', 'unit', 'quantity', 'unit_price'])
+            'lines' => $o->lines->map(fn (OrderLine $l) => $l->only(['id', 'product_id', 'position', 'designation', 'brand', 'unit', 'delivery_time', 'quantity', 'unit_price'])
                 + ['total' => $l->total(), 'delivered_quantity' => $delivered[$l->id] ?? 0])->values(),
             'amounts' => $o->amounts(),
             'lines_locked' => $o->linesLocked(),

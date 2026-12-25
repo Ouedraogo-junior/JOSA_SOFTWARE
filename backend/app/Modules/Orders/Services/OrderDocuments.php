@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Services;
 
 use App\Modules\Core\Support\CurrentStructure;
+use App\Modules\Documents\Support\InvoiceTable;
 use App\Modules\Documents\Support\NumberToWords;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderDelivery;
@@ -68,8 +69,8 @@ class OrderDocuments
     private function invoice(Order $o, string $title, string $word, string $number, ?string $date): string
     {
         $a = $o->amounts();
-        $rows = $o->lines->values()->map(fn (OrderLine $l, $k) => '<tr><td class="c">'.($k + 1).'</td><td>'.e($l->printedName()).'</td><td class="c">'.$this->qty($l->quantity)
-            .'</td><td class="c">'.e((string) $l->unit).'</td><td class="r">'.$this->money($l->unit_price).'</td><td class="r">'.$this->money($l->total()).'</td></tr>')->implode('');
+        $rows = $o->lines->values()->map(fn (OrderLine $l, $k) => InvoiceTable::row($k + 1, $l->printedName(), $this->qty($l->quantity),
+            $l->unit, $l->delivery_time, $this->money($l->unit_price), $this->money($l->total())))->implode('');
         $vatLabel = rtrim(rtrim(number_format($a['vat_rate'], 2, ',', ''), '0'), ',');
         $discountLabel = $o->discount_type === 'percent' ? 'Remise ('.rtrim(rtrim(number_format((float) $o->discount_value, 2, ',', ''), '0'), ',').' %)' : 'Remise';
         $totals = '<div class="inv-totals">'
@@ -87,9 +88,7 @@ class OrderDocuments
                 $o->client_reference ? 'Bon de commande n° '.$o->client_reference : null,
                 $title === 'FACTURE' && $o->proforma_number ? 'Proforma '.$o->proforma_number : null,
             ])
-            .'<table class="inv-table"><thead><tr><th style="width:6%">N°</th><th>Désignation</th><th style="width:10%">Quantité</th>'
-            .'<th style="width:16%">Conditionnement</th><th style="width:15%">Prix unitaire (HTVA)</th><th style="width:16%">Prix total (HTVA)</th></tr></thead>'
-            .'<tbody>'.($rows ?: '<tr><td colspan="6">&nbsp;</td></tr>').'</tbody></table>'.$totals
+            .InvoiceTable::render($rows).$totals
             .'<p class="inv-words">Arrêtée la présente '.e($word).' à la somme de : <b>'.e(NumberToWords::convert($a['total'])).' ('.$this->money($a['total']).') francs CFA '
             .($o->amounts_mode === 'TTC' ? 'TTC' : 'hors TVA').'</b>.</p>'.$bank.'</div>';
     }

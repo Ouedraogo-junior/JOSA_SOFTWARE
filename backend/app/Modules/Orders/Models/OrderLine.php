@@ -10,7 +10,7 @@ class OrderLine extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['product_id', 'position', 'designation', 'brand', 'unit', 'quantity', 'unit_price'];
+    protected $fillable = ['product_id', 'position', 'designation', 'brand', 'unit', 'delivery_time', 'quantity', 'unit_price'];
 
     protected $casts = ['quantity' => 'float', 'unit_price' => 'integer'];
 

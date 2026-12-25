@@ -157,6 +157,7 @@ class ExecutionTest extends TestCase
         $invoice = $this->getJson("/api/markets/{$m['id']}/documents/facture")->assertOk()->json('sections.0.html');
         $this->assertStringContainsString('FAC-2026-001', $invoice);
         $this->assertStringContainsString('Arrêtée la présente facture', $invoice);
+        $this->assertStringContainsString('Délai de livraison', $invoice);
         // Dossier de paiement : 5 pièces, rien encore ; une alerte le rappelle.
         $dossier = collect($done['payment_dossier']);
         $this->assertSame(['aje', 'pv', 'livraison', 'contrat', 'facture'], $dossier->pluck('key')->all());

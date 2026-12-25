@@ -53,7 +53,7 @@ class OrderTest extends TestCase
         return $this->actingIn($this->josa, $this->agent)->postJson('/api/orders', $extra + [
             'client_id' => $this->client, 'ordered_on' => '2026-12-05',
             'lines' => [
-                ['product_id' => $this->javel, 'designation' => 'Eau de Javel', 'brand' => 'JOSA', 'unit' => 'Bidon de 5 L', 'quantity' => 40, 'unit_price' => 3000],
+                ['product_id' => $this->javel, 'designation' => 'Eau de Javel', 'brand' => 'JOSA', 'unit' => 'Bidon de 5 L', 'quantity' => 40, 'unit_price' => 3000, 'delivery_time' => '15 jours'],
                 ['designation' => 'Savon liquide', 'unit' => 'Bidon de 5 L', 'quantity' => 25, 'unit_price' => 6000],
             ],
         ])->assertCreated()->json();
@@ -83,6 +83,7 @@ class OrderTest extends TestCase
         $this->postJson("/api/orders/{$o['id']}/proforma")->assertOk()->assertJsonPath('proforma_number', 'PF-2026-001')->assertJsonPath('status', 'devis');
         $html = $this->getJson("/api/orders/{$o['id']}/documents/proforma")->assertOk()->json('sections.0.html');
         $this->assertStringContainsString('Eau de Javel — marque JOSA', $html);
+        $this->assertStringContainsString('<td class="c">15 jours</td>', $html);
         $this->assertStringContainsString('deux cent soixante-dix mille', $html);
 
         // Livrer avant confirmation : refusé.

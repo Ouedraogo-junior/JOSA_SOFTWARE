@@ -199,7 +199,7 @@ class SubmissionTest extends TestCase
         $this->assertStringContainsString('Personne Responsable de la Commande Publique', $html);
         $this->assertStringContainsString('Attestation de situation fiscale <b>(ASF)</b></td><td class="c">2', $html);
         $this->assertStringNotContainsString('DRTSS', $html);
-        $this->assertStringContainsString('<table class="doc-table">', $html, 'le tableau est inséré tel quel');
+        $this->assertStringContainsString('<table class="doc-table tight">', $html, 'le tableau est inséré tel quel');
         $this->assertSame('[tableau des pièces]', $doc->json('sections.0.letter.values.pieces_tableau'));
     }
 }
