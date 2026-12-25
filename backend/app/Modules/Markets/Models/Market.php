@@ -27,7 +27,7 @@ class Market extends Model
         'funding_source', 'file_price', 'budget', 'bond_amount', 'execution_days', 'deposit_deadline',
         'amounts_mode', 'additives', 'discount', 'completed_steps', 'current_step', 'status',
         'purchased_on', 'purchase_amount', 'purchase_file_id', 'technical_pieces', 'created_by',
-        'submitted_at', 'submission_place', 'receipt_file_id', 'dispatch_file_id', 'pieces_deadline',
+        'submitted_at', 'submission_place', 'receipt_file_id', 'dispatch_file_id', 'pieces_deadline', 'dispatch_recipient', 'dispatch_salutation_id',
         'result_remarks', 'appeal_arguments', 'appeal_date', 'appeal_status', 'appeal_file_id', 'proforma_number', 'proforma_date',
         'contract_received_on', 'contract_sent_on', 'contract_returned_on', 'service_order_on', 'contract_file_id', 'service_order_file_id',
         'registration_on', 'registration_base', 'registration_duty', 'registration_rate', 'registration_total',

@@ -27,6 +27,7 @@ class DocumentCatalog
         'specifications' => ['title' => 'Résumé des spécifications techniques', 'step' => 'technique', 'kind' => 'table', 'scope' => null, 'sign' => true],
         'attestation' => ['title' => 'Attestation de travail', 'step' => 'technique', 'kind' => 'letter', 'scope' => 'staff', 'sign' => true],
         'cv' => ['title' => 'CV du personnel proposé', 'step' => 'technique', 'kind' => 'table', 'scope' => 'staff', 'sign' => true],
+        'bordereau_envoi' => ['title' => "Bordereau d'envoi des pièces administratives", 'step' => 'administratif', 'kind' => 'letter', 'scope' => null, 'sign' => true],
         'proforma' => ['title' => 'Facture proforma', 'step' => 'resultat', 'kind' => 'table', 'scope' => null, 'sign' => true],
         'livraison' => ['title' => 'Bordereau de livraison', 'step' => 'execution', 'kind' => 'table', 'scope' => 'delivery', 'sign' => false],
         'facture' => ['title' => 'Facture', 'step' => 'execution', 'kind' => 'table', 'scope' => null, 'sign' => true],
@@ -52,7 +53,19 @@ class DocumentCatalog
         'ethique' => "Engagement au code d'éthique et de déontologie",
         'garantie' => 'Engagement de garantie',
         'attestation' => 'Attestation de travail',
+        'bordereau_envoi' => "Bordereau d'envoi des pièces administratives",
     ];
+
+    /** Documents qu'on peut remplacer par son propre fichier (Word, PDF, image) : lettre de soumission et pièces techniques. */
+    public static function replaceable(string $type): bool
+    {
+        $def = self::DOCUMENTS[$type] ?? null;
+
+        return $def !== null && $def['kind'] !== 'bundle' && ($type === 'soumission' || $def['step'] === 'technique');
+    }
+
+    /** Champs dont la valeur est un bloc HTML (tableau), insérés tels quels dans la lettre. */
+    public const BLOCK_FIELDS = ['pieces_tableau'];
 
     /** Champs proposés dans l'éditeur, par groupe. */
     public const FIELDS = [
@@ -75,6 +88,10 @@ class DocumentCatalog
             'lot_intitule' => 'Intitulé du lot', 'montant' => 'Montant (chiffres)', 'montant_lettres' => 'Montant (lettres)',
             'mode' => 'HTVA / TTC', 'mode_long' => 'Hors TVA / TTC', 'additifs' => 'Additifs', 'rabais' => 'Rabais',
             'garantie_mois' => 'Garantie (mois)', 'garantie_mois_lettres' => 'Garantie (mois, lettres)',
+        ],
+        "Bordereau d'envoi" => [
+            'bordereau_destinataire' => 'Destinataire', 'marche_numero' => 'N° de l’avis (avec « N° »)', 'bordereau_formule' => "Formule d'appel", 'a_procedure' => 'à la / à l’ + procédure',
+            'lots_mention' => 'Mention des lots', 'pieces_tableau' => 'Tableau des pièces transmises',
         ],
         'Caution' => [
             'banque' => 'Banque', 'formule_appel' => "Formule d'appel", 'caution_montant' => 'Montant de la caution',

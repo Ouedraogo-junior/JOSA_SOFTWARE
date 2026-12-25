@@ -93,12 +93,12 @@ class MarketTest extends TestCase
         $this->assertSame('achat', $m['current_step']);
         $this->assertSame(['Lot 1', 'Lot 2'], array_column($m['lots'], 'name'));
         $this->assertSame(5, $m['deposit_days_left']);
-        $this->assertCount(11, $m['steps']);
+        $this->assertCount(12, $m['steps']);
         $this->assertCount(12, $m['technical_pieces']);
         $this->assertSame('current', $m['steps'][0]['state']);
         $this->assertTrue($m['steps'][2]['open'], 'Étapes 1 et 2 non bloquantes : l’offre financière est ouverte.');
         $this->assertFalse($m['steps'][3]['open']);
-        $this->assertTrue($m['steps'][8]['locked_for_me']);
+        $this->assertTrue($m['steps'][9]['locked_for_me']);
         $this->assertFalse($m['can_delete']);
 
         $single = $this->create(['lots_count' => 1, 'amounts_mode' => 'HTVA']);

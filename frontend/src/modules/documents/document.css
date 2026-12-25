@@ -1150,3 +1150,54 @@ body.doc-open {
 .glf-centre {
   border-top: 3pt double var(--lh-brand);
 }
+
+/* ----- Document fourni par l'utilisateur (à la place du document généré) ----- */
+.paper-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 297mm;
+  overflow: hidden;
+}
+
+.paper-file img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.paper-file-note {
+  height: auto;
+  min-height: 60mm;
+  padding: 20mm;
+  text-align: center;
+  font-size: 11pt;
+}
+
+.own-file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid #b9d3f7;
+  border-radius: 10px;
+  background: #eef4ff;
+  font-size: 13.5px;
+}
+
+.own-file-bar .grow {
+  flex: 1;
+  min-width: 200px;
+}
+
+@media print {
+  .paper-file {
+    height: 296mm;
+    box-shadow: none;
+  }
+  .paper-file-note {
+    height: auto;
+  }
+}

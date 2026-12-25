@@ -4,15 +4,19 @@ namespace App\Modules\Documents\Services;
 
 use App\Modules\Administrative\Models\Litigation;
 use App\Modules\Administrative\Models\StaffMember;
+use App\Modules\Administrative\Services\AdminPieceOverview;
 use App\Modules\Core\Support\CurrentStructure;
 use App\Modules\Documents\Models\DocumentTemplate;
 use App\Modules\Documents\Models\MarketDocument;
+use App\Modules\Documents\Models\MarketDocumentFile;
 use App\Modules\Documents\Support\DocumentCatalog;
 use App\Modules\Documents\Support\NumberToWords;
 use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketItem;
 use App\Modules\Markets\Models\MarketLot;
+use App\Modules\Markets\Services\MarketPresenter;
 use App\Modules\Markets\Support\MarketSteps;
+use App\Modules\Settings\Models\Salutation;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -114,7 +118,52 @@ class DocumentRenderer
             'employe_lieu_naissance' => $staff?->birth_place,
             'employe_poste' => $staff?->position,
             'employe_embauche_annee' => $staff?->hired_at?->format('Y'),
+            ...$this->dispatchValues($market, $procMin),
         ];
+    }
+
+    /** Champs du bordereau d'envoi des pièces administratives (étape 6). */
+    private function dispatchValues(Market $market, string $procMin): array
+    {
+        $market->loadMissing(['adminPieces', 'lots']);
+        $salutation = $market->dispatch_salutation_id
+            ? Salutation::find($market->dispatch_salutation_id)?->name : null;
+        $lots = $market->lots->count() > 1 ? $market->lots->map(fn ($l) => $this->lotShort($l))->all() : [];
+        $numbers = array_map(fn ($l) => preg_replace('/^lot\s*/i', '', $l), $lots);
+        $last = array_pop($numbers);
+
+        return [
+            'bordereau_destinataire' => $market->dispatch_recipient ?: MarketPresenter::defaultRecipient($market),
+            'bordereau_formule' => $salutation ?: 'Monsieur le Directeur',
+            'a_procedure' => (preg_match('/^[aeiouyéèh]/iu', $procMin) ? 'à l’' : 'à la ').$procMin,
+            'marche_numero' => $market->notice_reference
+                ? (preg_match('/^\s*n\s*[°º o]/iu', $market->notice_reference) ? $market->notice_reference : 'N°'.$market->notice_reference) : null,
+            'lots_mention' => $lots ? ' pour les lots '.($numbers ? implode(', ', $numbers).' et ' : '').$last : '',
+            'pieces_tableau' => $this->piecesTable($market),
+        ];
+    }
+
+    /** Tableau des pièces incluses dans l'envoi, dans l'ordre des paramètres. */
+    private function piecesTable(Market $market): string
+    {
+        $mine = $market->adminPieces->keyBy('admin_piece_type_id');
+        $rows = collect(app(AdminPieceOverview::class)->rows())
+            ->filter(fn ($r) => $mine->get($r['type']['id'])?->included ?? true)
+            ->values();
+        if ($rows->isEmpty()) {
+            return '<p class="missing">[Aucune pièce cochée à l’étape « Dossier administratif »]</p>';
+        }
+
+        $body = $rows->map(function ($r, $i) use ($mine) {
+            $t = $r['type'];
+            $name = str_contains(mb_strtoupper($t['name']), mb_strtoupper($t['code'])) ? e($t['name']) : e($t['name']).' <b>('.e($t['code']).')</b>';
+            $copies = $mine->get($t['id'])?->copies ?? 1;
+
+            return '<tr><td class="c">'.($i + 1).'</td><td>'.$name.'</td><td class="c">'.$copies.'</td></tr>';
+        })->implode('');
+
+        return '<table class="doc-table"><thead><tr><th style="width:8%">N°</th><th>Désignation des pièces</th><th style="width:24%">Nombre d’exemplaires</th></tr></thead><tbody>'
+            .$body.'</tbody></table>';
     }
 
     /** Remplace les champs ; un champ vide reste visible entre crochets pour être complété. */
@@ -122,6 +171,13 @@ class DocumentRenderer
     {
         return preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/', function ($m) use ($values) {
             $value = $values[$m[1]] ?? null;
+
+            if (in_array($m[1], DocumentCatalog::BLOCK_FIELDS, true) && $value) {
+                return (string) $value;   // bloc HTML produit par le logiciel (tableau)
+            }
+            if ($m[1] === 'lots_mention') {
+                return e((string) $value);   // vide quand le marché n'a qu'un lot
+            }
 
             return ($value === null || $value === '')
                 ? '<span class="missing">['.e($m[1]).']</span>'
@@ -177,6 +233,14 @@ class DocumentRenderer
             'sign' => $def['sign'],
         ];
 
+        // Document fourni par l'utilisateur : il remplace le document généré.
+        if (DocumentCatalog::replaceable($type)) {
+            $own = MarketDocumentFile::with('file')->where('market_id', $market->id)->where('type', $type)->where('scope_id', $scope)->first();
+            if ($own?->file) {
+                $base['file'] = $own->file->only(['id', 'url', 'mime', 'original_name', 'size']);
+            }
+        }
+
         if ($def['kind'] === 'letter') {
             $saved = MarketDocument::where('market_id', $market->id)->where('type', $type)->where('scope_id', $scope)->first();
             $template = $this->template($market, $type);
@@ -186,7 +250,8 @@ class DocumentRenderer
                 'html' => $this->fill($body, $values),
                 'letter' => [
                     'body' => $body,
-                    'values' => array_map(fn ($v) => $v === null ? null : (string) $v, $values),
+                    'values' => array_map(fn ($v) => $v === null ? null : (string) $v,
+                        array_merge($values, array_fill_keys(array_intersect(DocumentCatalog::BLOCK_FIELDS, array_keys($values)), '[tableau des pièces]'))),
                     'saved' => (bool) $saved,
                     'template_id' => $saved?->document_template_id ?? $template?->id,
                 ],
@@ -221,7 +286,7 @@ class DocumentRenderer
             'proforma' => $this->invoice($m, $v, 'FACTURE PROFORMA', 'facture proforma', $m->proforma_number, $m->proforma_date),
             'facture' => $m->invoice_number
                 ? $this->invoice($m, $v, 'FACTURE', 'facture', $m->invoice_number, $m->invoice_date)
-                : '<p class="missing">Générez d’abord la facture définitive à l’étape 10.</p>',
+                : '<p class="missing">Générez d’abord la facture définitive à l’étape 11.</p>',
             'livraison' => $this->deliveryNote($m, $v),
         };
     }
@@ -235,7 +300,7 @@ class DocumentRenderer
         $m->loadMissing('deliveries.lines');
         $delivery = $this->deliveryId ? $m->deliveries->firstWhere('id', $this->deliveryId) : $m->deliveries->last();
         if (! $delivery) {
-            return '<p class="missing">Aucune livraison enregistrée : saisissez-la à l’étape 10.</p>';
+            return '<p class="missing">Aucune livraison enregistrée : saisissez-la à l’étape 11.</p>';
         }
         $prices = (bool) $this->settings->get('documents.delivery_note_prices');
         $before = [];
@@ -306,7 +371,7 @@ class DocumentRenderer
     {
         $won = $m->wonLots();
         if (! $number || $won->isEmpty()) {
-            return '<p class="missing">Générez d’abord la facture proforma à l’étape 6 (au moins un lot retenu).</p>';
+            return '<p class="missing">Générez d’abord la facture proforma à l’étape 7 (au moins un lot retenu).</p>';
         }
         $s = $this->current->get();
         $a = $m->authority;

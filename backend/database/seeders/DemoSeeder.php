@@ -281,7 +281,7 @@ class DemoSeeder extends Seeder
             'purchased_on' => $today->copy()->subDays(75), 'purchase_amount' => 20000,
             'submitted_at' => $today->copy()->subDays(60)->setTime(8, 30), 'submission_place' => 'Secrétariat de la PRM CHR-DR',
         ], [['Lot unique', [['Bureau agent', 10, '45 jours'], ['Armoire métallique deux battants', 8, '45 jours'], ['Chaise visiteur agent', 60, '45 jours']]]],
-            ['achat', 'caution', 'financiere', 'technique', 'soumission', 'resultat', 'contrat']);
+            ['achat', 'caution', 'financiere', 'technique', 'soumission', 'administratif', 'resultat', 'contrat']);
         $dori->lots()->update(['result' => 'retenu']);
         $dori->update([
             'proforma_number' => app(DocumentNumbers::class)->next('proforma'), 'proforma_date' => $today->copy()->subDays(40),
@@ -302,7 +302,7 @@ class DemoSeeder extends Seeder
             'purchased_on' => $today->copy()->subDays(165), 'purchase_amount' => 20000,
             'submitted_at' => $today->copy()->subDays(150)->setTime(8, 45), 'submission_place' => 'DAF de la DRS-CE, Tenkodogo',
         ], [['Lot unique', [["Gants d'examen non stériles", 1500, '30 jours'], ['Compresses stériles 10 x 10', 600, '30 jours']]]],
-            ['achat', 'caution', 'financiere', 'technique', 'soumission', 'resultat', 'contrat', 'enregistrement', 'financement', 'execution']);
+            ['achat', 'caution', 'financiere', 'technique', 'soumission', 'administratif', 'resultat', 'contrat', 'enregistrement', 'financement', 'execution']);
         $drs->lots()->update(['result' => 'retenu']);
         $drs->load('lots.items');
         $numbers = app(DocumentNumbers::class);

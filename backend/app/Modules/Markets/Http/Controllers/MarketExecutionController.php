@@ -102,7 +102,7 @@ class MarketExecutionController extends Controller
     {
         $market = $this->market($id, 'execution');
         if (! $market->proforma_number) {
-            throw ValidationException::withMessages(['invoice' => 'Établissez d’abord la facture proforma (étape 6).']);
+            throw ValidationException::withMessages(['invoice' => 'Établissez d’abord la facture proforma (étape 7).']);
         }
         if (! $market->invoice_number) {
             $market->update(['invoice_number' => $numbers->next('invoice'), 'invoice_date' => now()->toDateString()]);

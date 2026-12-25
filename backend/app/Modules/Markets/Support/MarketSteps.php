@@ -5,13 +5,14 @@ namespace App\Modules\Markets\Support;
 use App\Modules\Markets\Models\Market;
 
 /**
- * Les 11 étapes d'un marché public (maquette et cahier des charges).
+ * Les 12 étapes d'un marché public (maquette et cahier des charges).
  *
  * Règles :
  * - une étape terminée débloque la suivante ;
  * - les étapes 1 (achat) et 2 (caution) ne bloquent pas : on peut passer à l'offre financière
  *   sans les avoir terminées (cahier des charges v0.2) ; elles restent alors « à compléter » ;
- * - les étapes 9 à 11 sont réservées à l'administrateur ;
+ * - l'étape 6 (dossier administratif) ne bloque pas non plus ;
+ * - les étapes 10 à 12 sont réservées à l'administrateur ;
  * - « part » : partie du développement qui livre l'étape (null = disponible).
  */
 class MarketSteps
@@ -22,6 +23,7 @@ class MarketSteps
         ['key' => 'financiere', 'title' => 'Offre financière', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'technique', 'title' => 'Offre technique', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'soumission', 'title' => 'Soumission', 'blocking' => true, 'admin' => false, 'part' => null],
+        ['key' => 'administratif', 'title' => 'Dossier administratif', 'blocking' => false, 'admin' => false, 'part' => null],
         ['key' => 'resultat', 'title' => 'Résultat', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'contrat', 'title' => 'Contrat et OS', 'blocking' => true, 'admin' => false, 'part' => null],
         ['key' => 'enregistrement', 'title' => 'Enregistrement', 'blocking' => true, 'admin' => false, 'part' => null],
@@ -57,6 +59,15 @@ class MarketSteps
         'specifications' => 'Résumé des spécifications techniques',
         'attestations' => 'Attestations de travail',
         'cv' => 'CV du personnel proposé',
+    ];
+
+    /** Pièces du dossier de paiement (étape 12). */
+    public const PAYMENT_PIECES = [
+        'aje' => 'Attestation AJE (liquidation)',
+        'pv' => 'PV de réception',
+        'livraison' => 'Bordereau de livraison',
+        'contrat' => 'Contrat enregistré',
+        'facture' => 'Facture définitive timbrée (500 F) avec sticker des impôts',
     ];
 
     public static function keys(): array
@@ -115,7 +126,7 @@ class MarketSteps
         return match (true) {
             self::index($current) <= self::index('technique') => 'preparation',
             $current === 'soumission' => 'soumis',
-            $current === 'resultat' => 'resultat_attendu',
+            $current === 'administratif', $current === 'resultat' => 'resultat_attendu',
             self::index($current) <= self::index('financement') => 'gagne',
             $current === 'execution' => 'en_execution',
             default => 'paiement',

@@ -45,6 +45,7 @@ class MarketStepController extends Controller
                 'financiere' => $this->financial($request, $market, $complete),
                 'technique' => $this->technical($request, $market, $complete),
                 'soumission' => $this->submission($request, $market, $complete),
+                'administratif' => $this->administrative($request, $market),
                 'resultat' => $this->result($request, $market, $complete),
                 'contrat' => $this->contract($request, $market, $complete),
                 'enregistrement' => $this->registration($request, $market, $complete),
@@ -184,8 +185,7 @@ class MarketStepController extends Controller
     }
 
     /**
-     * Étape 5 : date et heure de dépôt, lieu, accusé de réception, bordereau d'envoi
-     * (préparé par la secrétaire et joint), délai pour fournir les pièces administratives.
+     * Étape 5 : date et heure de dépôt, lieu.
      * Le tableau des soumissionnaires s'enregistre par lot (/bids) ; il se complète après l'ouverture des plis.
      */
     private function submission(Request $request, Market $market, bool $complete): void
@@ -193,12 +193,28 @@ class MarketStepController extends Controller
         $data = $request->validate([
             'submitted_at' => [$complete ? 'required' : 'nullable', 'date'],
             'submission_place' => ['nullable', 'string', 'max:255'],
-            'receipt_file_id' => ['nullable', $this->fileRule()],
-            'dispatch_file_id' => ['nullable', $this->fileRule()],
-            'pieces_deadline' => ['nullable', 'date'],
         ], ['submitted_at.required' => "Indiquez la date et l'heure de dépôt de l'offre."], [
-            'submitted_at' => 'date de dépôt', 'submission_place' => 'lieu de dépôt', 'receipt_file_id' => 'accusé de réception',
-            'dispatch_file_id' => "bordereau d'envoi", 'pieces_deadline' => 'délai des pièces administratives',
+            'submitted_at' => 'date de dépôt', 'submission_place' => 'lieu de dépôt',
+        ]);
+
+        $market->fill($data);
+    }
+
+    /**
+     * Étape 6 (facultative) : délai fixé par l'autorité, destinataire du bordereau d'envoi (généré),
+     * bordereau signé et accusé de réception. Les pièces elles-mêmes s'enregistrent par /admin-pieces.
+     */
+    private function administrative(Request $request, Market $market): void
+    {
+        $data = $request->validate([
+            'pieces_deadline' => ['nullable', 'date'],
+            'dispatch_recipient' => ['nullable', 'string', 'max:255'],
+            'dispatch_salutation_id' => ['nullable', Rule::exists('salutations', 'id')->where('structure_id', $this->current->id())],
+            'dispatch_file_id' => ['nullable', $this->fileRule()],
+            'receipt_file_id' => ['nullable', $this->fileRule()],
+        ], [], [
+            'pieces_deadline' => 'délai des pièces administratives', 'dispatch_recipient' => 'destinataire',
+            'dispatch_salutation_id' => "formule d'appel", 'dispatch_file_id' => "bordereau d'envoi signé", 'receipt_file_id' => 'accusé de réception',
         ]);
 
         $market->fill($data);

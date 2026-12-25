@@ -383,7 +383,7 @@ export function FinancialStep({ market: m }: { market: MarketDetail }) {
         </SideCard>
         <SideCard title="Documents de l'offre financière">
           <DocButtons marketId={m.id} docs={[
-            ['Lettre de soumission', 'Modèle pré-rempli, modifiable', 'soumission', { lot: lot.id }],
+            ['Lettre de soumission', 'Modèle pré-rempli, modifiable, ou votre fichier', 'soumission', { lot: lot.id }],
             ['Bordereau des prix unitaires', 'Prix en lettres et en chiffres', 'bpu', { lot: lot.id }],
             ['Bordereau des prix pour les fournitures', 'Quantités et totaux', 'bpf', { lot: lot.id }],
             ['Bordereau des prix et calendrier', 'Délais au lieu de réalisation', 'bpc', { lot: lot.id }],

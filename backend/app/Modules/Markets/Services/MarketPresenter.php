@@ -10,6 +10,7 @@ use App\Modules\Markets\Models\MarketBid;
 use App\Modules\Markets\Models\MarketItem;
 use App\Modules\Markets\Models\MarketLot;
 use App\Modules\Markets\Support\MarketSteps;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /** Ce que l'API renvoie pour un marché : version courte (liste) ou complète (fiche). */
@@ -20,7 +21,7 @@ class MarketPresenter
     public const DETAIL_WITH = [
         'authority', 'procedureType:id,name', 'lots.items', 'purchaseFile', 'files.file',
         'bond.bank:id,name', 'bond.salutation:id,name', 'bond.file', 'bond.specsFile', 'bond.templateFile', 'bond.noticeFile',
-        'receiptFile', 'dispatchFile', 'bids.competitor:id,name', 'adminPieces',
+        'receiptFile', 'dispatchFile', 'bids.competitor:id,name', 'adminPieces.file',
         'appealFile', 'contractFile', 'serviceOrderFile', 'registrationValidator:id,name',
         'fundingBank:id,name', 'fundingFile', 'receptionPvFile', 'deliveries.lines', 'deliveries.signedFile',
         'receipts.file', 'receipts.validator:id,name',
@@ -67,17 +68,71 @@ class MarketPresenter
             ->all() ?: new \stdClass;
     }
 
-    /** Les pièces exigées, leur état dans le dossier de la structure et leur remise à l'autorité. */
+    /**
+     * Les pièces administratives : état dans le dossier de la structure, puis, pour ce marché,
+     * incluse ou non dans l'envoi, nombre d'exemplaires, fichier propre au marché et date de remise.
+     */
     private function adminPieces(Market $m): array
     {
-        $provided = $m->adminPieces->keyBy('admin_piece_type_id');
+        $rows = $m->adminPieces->keyBy('admin_piece_type_id');
 
-        return collect(app(AdminPieceOverview::class)->rows())->map(fn ($row) => [
-            'type' => $row['type'],
-            'company_status' => $row['status'],
-            'file' => $row['piece']['file'] ?? null,
-            'provided_at' => $provided->get($row['type']['id'])?->provided_at?->toDateString(),
-        ])->all();
+        return collect(app(AdminPieceOverview::class)->rows())->map(function ($row) use ($rows) {
+            $mine = $rows->get($row['type']['id']);
+
+            return [
+                'type' => $row['type'],
+                'company_status' => $row['status'],
+                'file' => $row['piece']['file'] ?? null,
+                'included' => $mine?->included ?? true,
+                'copies' => $mine?->copies ?? 1,
+                'market_file_id' => $mine?->file_id,
+                'market_file' => $mine?->file,
+                'provided_at' => $mine?->provided_at?->toDateString(),
+            ];
+        })->all();
+    }
+
+    /** Destinataire proposé pour le bordereau d'envoi : la personne responsable des marchés de l'autorité. */
+    public static function defaultRecipient(Market $m): string
+    {
+        $a = $m->authority;
+        $who = $a ? ($a->acronym ?: $a->name) : '';
+
+        return trim("Directeur des Marchés Publics du {$who}");
+    }
+
+    /**
+     * Dossier de paiement (étape 12) : chaque pièce vient d'un fichier joint ici, sinon d'une pièce déjà
+     * présente dans le logiciel (PV et contrat des étapes précédentes, bordereau signé, attestation AJE du dossier).
+     */
+    public function paymentDossier(Market $m): array
+    {
+        $joined = $m->files->where('step', 'paiement')->keyBy('label');
+        $aje = collect(app(AdminPieceOverview::class)->rows())->first(fn ($r) => $r['type']['code'] === 'AJE');
+        $ajeOk = $aje && ! in_array($aje['status'], ['manquante', 'expiree'], true) && ! empty($aje['piece']['file']);
+        $signed = $m->deliveries->first(fn ($d) => $d->signed_file_id);
+
+        $auto = [
+            'aje' => $ajeOk ? ['file' => $aje['piece']['file'], 'source' => 'Dossier administratif de la structure'
+                .(! empty($aje['piece']['expires_at']) ? " (valable jusqu'au ".Carbon::parse($aje['piece']['expires_at'])->format('d/m/Y').')' : '')] : null,
+            'pv' => $m->receptionPvFile ? ['file' => $m->receptionPvFile, 'source' => 'PV joint à l’étape Exécution'] : null,
+            'livraison' => $signed ? ['file' => $signed->signedFile, 'source' => 'Bordereau signé joint à l’étape Exécution'] : null,
+            'contrat' => $m->contractFile ? ['file' => $m->contractFile, 'source' => 'Contrat joint à l’étape Contrat et OS'] : null,
+            'facture' => null,
+        ];
+
+        return collect(MarketSteps::PAYMENT_PIECES)->map(function ($label, $key) use ($joined, $auto) {
+            $own = $joined->get($key);
+
+            return [
+                'key' => $key,
+                'label' => $label,
+                'attachment_id' => $own?->id,
+                'file' => $own?->file ?? $auto[$key]['file'] ?? null,
+                'source' => $own ? 'joint' : ($auto[$key] ? 'auto' : null),
+                'source_label' => $own ? null : ($auto[$key]['source'] ?? null),
+            ];
+        })->values()->all();
     }
 
     /**
@@ -154,6 +209,10 @@ class MarketPresenter
             'dispatch_file_id' => $m->dispatch_file_id,
             'dispatch_file' => $m->dispatchFile,
             'pieces_deadline' => $m->pieces_deadline?->toDateString(),
+            'dispatch_recipient' => $m->dispatch_recipient,
+            'dispatch_recipient_default' => self::defaultRecipient($m),
+            'dispatch_salutation_id' => $m->dispatch_salutation_id,
+            'payment_dossier' => $this->paymentDossier($m),
             'bids' => $m->bids->map(fn (MarketBid $b) => $b->only(['id', 'market_lot_id', 'is_self', 'amount_read', 'amount_corrected', 'observations'])
                 + ['competitor' => $b->competitor?->only(['id', 'name'])])->values(),
             'admin_pieces' => $this->adminPieces($m),

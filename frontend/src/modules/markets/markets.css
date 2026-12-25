@@ -1396,7 +1396,7 @@
   margin-left: 6px;
 }
 
-/* ----- Étapes 9 à 11 ----- */
+/* ----- Étapes 10 à 12 ----- */
 .progress-lg {
   height: 9px;
   margin-top: 10px;
@@ -1958,4 +1958,95 @@
   .import-preview table {
     min-width: 640px;
   }
+}
+
+/* ----- Étape 6 : dossier administratif ----- */
+.admin-pieces li {
+  align-items: flex-start;
+}
+
+.admin-pieces li.is-off {
+  background: var(--bg);
+  opacity: 0.7;
+}
+
+.admin-pieces .provide-name input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.piece-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.piece-tools .copies {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.piece-tools .copies input {
+  width: 58px;
+  min-height: 34px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 0 6px;
+  font: inherit;
+  text-align: center;
+}
+
+.piece-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.piece-file a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dossier de paiement */
+.pay-dossier {
+  margin-top: 12px;
+}
+
+.pay-dossier .provide-name {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.pay-dossier .provide-name > span {
+  display: grid;
+  gap: 2px;
+}
+
+.pay-dossier .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.pay-dossier .icon.ok {
+  color: var(--green);
+}
+
+.pay-source a {
+  font-weight: 600;
+}
+
+.piece-open {
+  flex: none;
+  font-weight: 600;
+  padding: 4px 6px;
 }

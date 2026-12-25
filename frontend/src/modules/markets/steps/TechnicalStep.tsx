@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '../../../shared/api/client'
 import { uploadFile, useList } from '../../../shared/api/resources'
 import { Icon } from '../../../shared/ui/Icon'
 import { useToast } from '../../../shared/ui/Toast'
 import { AnnexesButton } from '../../documents/AnnexesButton'
+import { docSearch, useMarketDocs } from '../../documents/api'
 import { useMarketWrite, type MarketDetail, type MarketItem } from '../api'
 import { DocButtons, SideCard, StepFoot } from './common'
 import { useStepSave } from './useStepSave'
@@ -22,6 +24,11 @@ export function TechnicalStep({ market: m }: { market: MarketDetail }) {
   const [uploading, setUploading] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const staff = useList<{ id: number; full_name: string; position: string | null; years_experience: number | null }>('/staff', { per_page: 100 })
+
+  const docs = useMarketDocs(m.id)
+  /** Document de chaque pièce (les attestations de travail : un document par employé). */
+  const docType = (piece: string) => (piece === 'attestations' ? 'attestation' : piece)
+  const ownFile = (piece: string) => (docs.data?.documents.find((d) => d.type === docType(piece))?.own_file?.length ?? 0) > 0
 
   const lot = m.lots[Math.min(sel, m.lots.length - 1)]
   const scans = m.files.filter((f) => f.step === 'technique')
@@ -71,7 +78,8 @@ export function TechnicalStep({ market: m }: { market: MarketDetail }) {
           <div className="card-b">
             <p className="small muted step-intro">
               Les pièces sont produites à partir du dossier administratif de la structure (personnel, CV, situation juridique)
-              et des articles du marché. Cochez celles exigées par ce dossier.
+              et des articles du marché. Cochez celles exigées par ce dossier. Pour utiliser votre propre document à la place
+              d'une pièce générée, ouvrez-la puis « Utiliser mon fichier ».
             </p>
             {error && <div className="alert alert-error" role="alert">{error}</div>}
             <div className="checks">
@@ -80,6 +88,8 @@ export function TechnicalStep({ market: m }: { market: MarketDetail }) {
                   <input type="checkbox" checked={pieces.includes(p.key)}
                     onChange={(e) => setPieces((x) => (e.target.checked ? [...x, p.key] : x.filter((k) => k !== p.key)))} />
                   <span className="grow">{i + 1}. {p.label}</span>
+                  {ownFile(p.key) && <span className="badge badge-blue">Votre fichier</span>}
+                  <Link className="tiny piece-open" to={{ search: docSearch(docType(p.key)) }} onClick={(e) => e.stopPropagation()}>Ouvrir</Link>
                 </label>
               ))}
             </div>

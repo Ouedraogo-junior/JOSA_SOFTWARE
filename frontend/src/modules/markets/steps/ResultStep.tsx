@@ -15,7 +15,7 @@ type Result = 'retenu' | 'non_retenu' | null
 type Adjust = Record<number, { quantity: number | string; unit_price: number }>
 
 /**
- * Étape 6 de la maquette : résultat par lot.
+ * Étape 7 (6 de la maquette) : résultat par lot.
  * Non retenu : remarques et, en cas d'abus, contestation. Retenu : ajustement des quantités et des prix, proforma.
  */
 export function ResultStep({ market: m }: { market: MarketDetail }) {
@@ -67,7 +67,7 @@ export function ResultStep({ market: m }: { market: MarketDetail }) {
     <div className="step-grid">
       <div className="step-side">
         <section className="card step-card">
-          <div className="card-h"><h3>6. Résultat{m.lots.length > 1 ? ' par lot' : ''}</h3></div>
+          <div className="card-h"><h3>7. Résultat{m.lots.length > 1 ? ' par lot' : ''}</h3></div>
           <div className="card-b">
             {(error || errors.lots) && <div className="alert alert-error" role="alert">{errors.lots ?? error}</div>}
             {m.lots.map((l) => (

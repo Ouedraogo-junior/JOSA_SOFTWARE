@@ -6,10 +6,11 @@ import { useToast } from '../../../shared/ui/Toast'
 import { useMarketWrite, type MarketDetail } from '../api'
 import { Receipts } from '../components/Receipts'
 import { SideCard } from './common'
+import { PaymentDossier } from './PaymentDossier'
 import { useStepSave } from './useStepSave'
 
 /**
- * Étape 11 de la maquette : décompte (retenue de garantie, pénalités, impôts retenus), encaissements validés
+ * Étape 12 (11 de la maquette) : décompte (retenue de garantie, pénalités, impôts retenus), encaissements validés
  * par l'administrateur, situation, marge et clôture.
  */
 export function PaymentStep({ market: m }: { market: MarketDetail }) {
@@ -38,7 +39,7 @@ export function PaymentStep({ market: m }: { market: MarketDetail }) {
       <div className="step-side">
         <section className="card step-card">
           <div className="card-h">
-            <h3>11. Paiement — décompte</h3>
+            <h3>12. Paiement — décompte</h3>
             {closed && <span className="badge badge-dot badge-green">Marché clôturé</span>}
           </div>
           <div className="card-b">
@@ -74,6 +75,8 @@ export function PaymentStep({ market: m }: { market: MarketDetail }) {
             )}
           </div>
         </section>
+
+        <PaymentDossier market={m} closed={closed} />
 
         <Receipts
           receipts={m.receipts} closed={closed} canValidate withKinds

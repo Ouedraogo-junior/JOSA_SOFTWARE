@@ -83,10 +83,40 @@ class DocumentTest extends TestCase
         $this->assertSame('Trois cent mille', NumberToWords::capitalized(300000));
     }
 
+    public function test_un_document_peut_etre_remplace_par_son_propre_fichier(): void
+    {
+        $id = $this->market['id'];
+        $lot = $this->market['lots'][0]['id'];
+        $file = $this->postJson('/api/files', ['file' => UploadedFile::fake()->create('lettre signee.pdf', 30, 'application/pdf')])->json('id');
+
+        // Facture proforma : non remplaçable.
+        $this->putJson("/api/markets/{$id}/documents/proforma/file", ['file_id' => $file])->assertNotFound();
+
+        $this->putJson("/api/markets/{$id}/documents/soumission/file", ['file_id' => $file, 'scope_id' => $lot])->assertOk();
+        $this->getJson("/api/markets/{$id}/documents/soumission?lot={$lot}")->assertOk()
+            ->assertJsonPath('sections.0.file.id', $file)->assertJsonPath('sections.0.file.mime', 'application/pdf');
+        $list = collect($this->getJson("/api/markets/{$id}/documents")->json('documents'))->keyBy('type');
+        $this->assertSame([$lot], $list['soumission']['own_file']);
+        $this->assertTrue($list['specifications']['replaceable']);
+        $this->assertFalse($list['facture']['replaceable']);
+
+        // Pièce technique remplacée : l'offre technique complète l'indique.
+        $spec = $this->postJson('/api/files', ['file' => UploadedFile::fake()->image('specs.png')])->json('id');
+        $this->putJson("/api/markets/{$id}/documents/specifications/file", ['file_id' => $spec])->assertOk();
+        $this->putJson("/api/markets/{$id}/steps/financiere", ['complete' => true])->assertOk();
+        $this->putJson("/api/markets/{$id}/steps/technique", ['technical_pieces' => ['garde', 'specifications']])->assertOk();
+        $bundle = $this->getJson("/api/markets/{$id}/documents/offre_technique")->assertOk()->json('sections');
+        $this->assertArrayNotHasKey('file', $bundle[0]);
+        $this->assertSame($spec, $bundle[1]['file']['id']);
+
+        $this->deleteJson("/api/markets/{$id}/documents/soumission/file?scope_id={$lot}")->assertOk();
+        $this->getJson("/api/markets/{$id}/documents/soumission?lot={$lot}")->assertJsonMissingPath('sections.0.file');
+    }
+
     public function test_chaque_structure_recoit_les_modeles_de_lettres(): void
     {
-        $this->getJson('/api/document-templates')->assertOk()->assertJsonPath('meta.total', 8);
-        $this->getJson('/api/document-templates/catalog')->assertOk()->assertJsonCount(8, 'types');
+        $this->getJson('/api/document-templates')->assertOk()->assertJsonPath('meta.total', 9);
+        $this->getJson('/api/document-templates/catalog')->assertOk()->assertJsonCount(9, 'types');
     }
 
     public function test_bordereau_des_prix_pour_les_fournitures(): void

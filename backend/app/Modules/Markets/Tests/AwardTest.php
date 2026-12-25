@@ -60,7 +60,7 @@ class AwardTest extends TestCase
         $this->putJson("/api/markets/{$m['id']}/steps/technique", ['technical_pieces' => ['garde'], 'complete' => true])->assertOk();
 
         return $this->putJson("/api/markets/{$m['id']}/steps/soumission", ['submitted_at' => '2026-12-01 09:00', 'complete' => true])
-            ->assertOk()->assertJsonPath('current_step', 'resultat')->json();
+            ->assertOk()->assertJsonPath('current_step', 'administratif')->assertJsonPath('status', 'resultat_attendu')->json();
     }
 
     private function step(array $m, string $step, array $data, bool $complete = false)

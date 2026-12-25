@@ -3,8 +3,18 @@ import { api } from '../../shared/api/client'
 import type { StoredFile } from '../../shared/api/resources'
 
 export type StepKey =
-  | 'achat' | 'caution' | 'financiere' | 'technique' | 'soumission' | 'resultat'
+  | 'achat' | 'caution' | 'financiere' | 'technique' | 'soumission' | 'administratif' | 'resultat'
   | 'contrat' | 'enregistrement' | 'financement' | 'execution' | 'paiement'
+
+/** Pièce du dossier de paiement (étape 12) : jointe ici, ou reprise d'une étape précédente. */
+export interface PaymentPiece {
+  key: string
+  label: string
+  attachment_id: number | null
+  file: StoredFile | null
+  source: 'joint' | 'auto' | null
+  source_label: string | null
+}
 
 export interface StepState {
   key: StepKey
@@ -132,11 +142,19 @@ export interface MarketDetail extends MarketSummary {
   dispatch_file_id: number | null
   dispatch_file: StoredFile | null
   pieces_deadline: string | null
+  dispatch_recipient: string | null
+  dispatch_recipient_default: string
+  dispatch_salutation_id: number | null
+  payment_dossier: PaymentPiece[]
   bids: Bid[]
   admin_pieces: {
     type: { id: number; code: string; name: string }
     company_status: 'valide' | 'expire_bientot' | 'expiree' | 'manquante' | 'sans_expiration'
     file: StoredFile | null
+    included: boolean
+    copies: number
+    market_file_id: number | null
+    market_file: StoredFile | null
     provided_at: string | null
   }[]
   competitor_history: Record<string, { markets: number; average_gap: number | null }>

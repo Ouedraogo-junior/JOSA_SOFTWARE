@@ -10,7 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 
-/** Pièces administratives fournies à l'autorité après la soumission (rappel tant qu'il en manque). */
+/**
+ * Pièces administratives transmises à l'autorité (étape « Dossier administratif ») : incluses ou non dans l'envoi,
+ * nombre d'exemplaires, fichier propre au marché, date de remise (rappel tant qu'il en manque).
+ */
 class MarketAdminPieceController extends Controller
 {
     public function update(Request $request, string $id, CurrentStructure $current): JsonResponse
@@ -21,8 +24,11 @@ class MarketAdminPieceController extends Controller
             'pieces' => ['present', 'array'],
             'pieces.*.admin_piece_type_id' => ['required', Rule::exists('admin_piece_types', 'id')->where('structure_id', $current->id())],
             'pieces.*.provided_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'pieces.*.included' => ['sometimes', 'boolean'],
+            'pieces.*.copies' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'pieces.*.file_id' => ['sometimes', 'nullable', Rule::exists('files', 'id')->where('structure_id', $current->id())],
         ], ['pieces.*.provided_at.before_or_equal' => 'La date de remise ne peut pas être dans le futur.'], [
-            'pieces_deadline' => 'délai des pièces', 'pieces.*.provided_at' => 'date de remise',
+            'pieces_deadline' => 'délai des pièces', 'pieces.*.provided_at' => 'date de remise', 'pieces.*.copies' => "nombre d'exemplaires",
         ]);
 
         if ($request->has('pieces_deadline')) {
@@ -31,7 +37,8 @@ class MarketAdminPieceController extends Controller
         foreach ($data['pieces'] as $row) {
             $market->adminPieces()->updateOrCreate(
                 ['admin_piece_type_id' => $row['admin_piece_type_id']],
-                ['provided_at' => $row['provided_at'] ?? null],
+                ['provided_at' => $row['provided_at'] ?? null]
+                    + array_intersect_key($row, array_flip(['included', 'copies', 'file_id'])),
             );
         }
 

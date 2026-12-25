@@ -17,6 +17,8 @@ export interface DocSection {
   staff_id: number | null
   html: string
   letter?: LetterData
+  /** Fichier fourni par l'utilisateur à la place du document généré. */
+  file?: { id: number; url: string; mime: string; original_name: string; size: number }
 }
 
 export interface DocTemplate {
@@ -47,6 +49,8 @@ export interface DocCatalogEntry {
   kind: 'letter' | 'table' | 'bundle'
   scope: 'lot' | 'staff' | 'delivery' | null
   saved: (number | null)[]
+  replaceable?: boolean
+  own_file?: (number | null)[]
 }
 
 export interface MarketDocs {

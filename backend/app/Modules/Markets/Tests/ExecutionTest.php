@@ -11,10 +11,11 @@ use App\Modules\Expenses\Models\Expense;
 use App\Modules\Markets\Models\Market;
 use App\Modules\Settings\Models\Bank;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** Étapes 9 à 11 : financement, exécution (livraisons, PV, facture), paiement et clôture. */
+/** Étapes 10 à 12 : financement, exécution (livraisons, PV, facture), paiement et clôture. */
 class ExecutionTest extends TestCase
 {
     use ActsInStructure, RefreshDatabase;
@@ -76,14 +77,14 @@ class ExecutionTest extends TestCase
             ->where('subject_id', $m['id'])->where('is_auto', true)->first());
     }
 
-    public function test_les_etapes_9_a_11_sont_reservees_a_l_administrateur(): void
+    public function test_les_etapes_10_a_12_sont_reservees_a_l_administrateur(): void
     {
         $m = $this->registered();
         $this->actingIn($this->josa, $this->agent);
         $this->step($m, 'financement', ['funding_origin' => 'fonds_propres'])->assertForbidden();
         $this->postJson("/api/markets/{$m['id']}/deliveries", [])->assertForbidden();
         $this->getJson("/api/markets/{$m['id']}")->assertOk()->assertJsonPath('margin', null)
-            ->assertJsonPath('steps.8.locked_for_me', true)->assertJsonPath('steps.8.available', true);
+            ->assertJsonPath('steps.9.locked_for_me', true)->assertJsonPath('steps.9.available', true);
     }
 
     public function test_pret_bancaire_les_interets_deviennent_une_depense(): void
@@ -156,6 +157,23 @@ class ExecutionTest extends TestCase
         $invoice = $this->getJson("/api/markets/{$m['id']}/documents/facture")->assertOk()->json('sections.0.html');
         $this->assertStringContainsString('FAC-2026-001', $invoice);
         $this->assertStringContainsString('Arrêtée la présente facture', $invoice);
+        // Dossier de paiement : 5 pièces, rien encore ; une alerte le rappelle.
+        $dossier = collect($done['payment_dossier']);
+        $this->assertSame(['aje', 'pv', 'livraison', 'contrat', 'facture'], $dossier->pluck('key')->all());
+        $this->assertSame(0, $dossier->whereNotNull('file')->count());
+        $this->actingIn($this->josa, $this->admin);
+        $alert = collect($this->getJson('/api/alerts')->json('data'))->firstWhere('key', "markets.payment_dossier.{$m['id']}");
+        $this->assertStringStartsWith('Dossier de paiement incomplet (0/5)', $alert['title']);
+
+        // Facture timbrée jointe ; une seconde remplace la première.
+        $scan = fn () => $this->postJson('/api/files', ['file' => UploadedFile::fake()->create('facture.pdf', 20, 'application/pdf')])->json('id');
+        $this->postJson("/api/markets/{$m['id']}/files", ['file_id' => $scan(), 'step' => 'paiement', 'label' => 'inconnue'])->assertUnprocessable();
+        $this->postJson("/api/markets/{$m['id']}/files", ['file_id' => $scan(), 'step' => 'paiement', 'label' => 'facture'])->assertCreated();
+        $r = $this->postJson("/api/markets/{$m['id']}/files", ['file_id' => $scan(), 'step' => 'paiement', 'label' => 'facture'])->assertCreated();
+        $this->assertCount(1, collect($r->json('files'))->where('step', 'paiement'));
+        $this->assertSame('joint', collect($r->json('payment_dossier'))->firstWhere('key', 'facture')['source']);
+        $alert = collect($this->getJson('/api/alerts')->json('data'))->firstWhere('key', "markets.payment_dossier.{$m['id']}");
+        $this->assertStringStartsWith('Dossier de paiement incomplet (1/5)', $alert['title']);
     }
 
     public function test_decompte_encaissements_validation_et_cloture(): void

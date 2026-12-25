@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '../../../shared/api/client'
 import { fieldErrors, useList } from '../../../shared/api/resources'
-import { fcfa, frDate, num, todayIso } from '../../../shared/lib/format'
+import { fcfa, frDate, num } from '../../../shared/lib/format'
 import { FormFields } from '../../../shared/ui/form/FormFields'
 import type { FieldDef, Values } from '../../../shared/ui/form/fields'
 import { Icon } from '../../../shared/ui/Icon'
@@ -14,14 +14,6 @@ import { useStepSave } from './useStepSave'
 type Row = { key: string; name: string; amount_read: number | null; amount_corrected: number | null; observations: string }
 type LotBids = { self: Omit<Row, 'name' | 'key'>; rows: Row[] }
 
-const PIECE_STATUS: Record<string, { label: string; tone: string }> = {
-  valide: { label: 'À jour', tone: 'badge-green' },
-  sans_expiration: { label: 'À jour', tone: 'badge-green' },
-  expire_bientot: { label: 'Expire bientôt', tone: 'badge-amber' },
-  expiree: { label: 'Expirée', tone: 'badge-red' },
-  manquante: { label: 'Absente du dossier', tone: 'badge-red' },
-}
-
 let seq = 0
 const newKey = () => `n${++seq}`
 const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fcfa(Math.abs(Math.round(v)))}`
@@ -29,7 +21,8 @@ const money = (v: string) => (v.replace(/\D/g, '') ? Number(v.replace(/\D/g, '')
 
 /**
  * Étape 5 de la maquette : dépôt, tableau des soumissionnaires, classement ;
- * ajouts du cahier des charges v0.2 : analyse (moyenne, écart), simulation, bordereau d'envoi, pièces à fournir.
+ * ajouts du cahier des charges v0.2 : analyse (moyenne, écart), simulation.
+ * Le bordereau d'envoi, l'accusé de réception et les pièces administratives sont à l'étape 6 « Dossier administratif ».
  */
 export function SubmissionStep({ market: m }: { market: MarketDetail }) {
   const done = m.completed_steps.includes('soumission')
@@ -43,8 +36,6 @@ export function SubmissionStep({ market: m }: { market: MarketDetail }) {
   const [deposit, setDeposit] = useState<Values>({
     submitted_at: (m.submitted_at ?? m.deposit_deadline ?? '').replace(' ', 'T').slice(0, 16),
     submission_place: m.submission_place ?? `Secrétariat de la PRM ${who}`,
-    receipt_file_id: m.receipt_file_id,
-    dispatch_file_id: m.dispatch_file_id,
   })
   const [lotIndex, setLotIndex] = useState(0)
   const [bids, setBids] = useState<Record<number, LotBids>>(() => Object.fromEntries(m.lots.map((l) => {
@@ -63,11 +54,6 @@ export function SubmissionStep({ market: m }: { market: MarketDetail }) {
     }]
   })))
   const [dirtyLots, setDirtyLots] = useState<Set<number>>(new Set())
-  const [pieces, setPieces] = useState(() => ({
-    deadline: m.pieces_deadline ?? '',
-    provided: Object.fromEntries(m.admin_pieces.map((p) => [p.type.id, p.provided_at ?? ''])) as Record<number, string>,
-  }))
-  const [piecesDirty, setPiecesDirty] = useState(false)
   const [simulated, setSimulated] = useState<number | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const focusKey = useRef<string | null>(null)
@@ -102,7 +88,7 @@ export function SubmissionStep({ market: m }: { market: MarketDetail }) {
   const real = analyse(offers)
   const sim = analyse(offers, simulated ?? real.self?.amount ?? null)
 
-  /** Enregistre les tableaux modifiés et les pièces remises, avant l'étape. */
+  /** Enregistre les tableaux modifiés, avant l'étape. */
   async function saveTables() {
     for (const id of dirtyLots) {
       const b = bids[id]
@@ -123,24 +109,12 @@ export function SubmissionStep({ market: m }: { market: MarketDetail }) {
       }
     }
     setDirtyLots(new Set())
-    if (piecesDirty) {
-      await write.mutateAsync({
-        method: 'put', url: '/admin-pieces', data: {
-          pieces_deadline: pieces.deadline || null,
-          pieces: Object.entries(pieces.provided).map(([id, at]) => ({ admin_piece_type_id: Number(id), provided_at: at || null })),
-        },
-      })
-      setPiecesDirty(false)
-    }
   }
 
   const depositFields: FieldDef[] = [
     { name: 'submitted_at', label: 'Date et heure de dépôt', type: 'datetime-local', required: true },
     { name: 'submission_place', label: 'Lieu de dépôt' },
-    { name: 'dispatch_file_id', label: "Bordereau d'envoi", type: 'file', fileRelation: 'dispatch_file', hint: 'Préparé par la secrétaire, à joindre.' },
-    { name: 'receipt_file_id', label: 'Accusé de réception', type: 'file', fileRelation: 'receipt_file', hint: 'Décharge remise au dépôt (facultatif).' },
   ]
-  const missingPieces = m.admin_pieces.filter((p) => !pieces.provided[p.type.id]).length
   const known = Object.entries(m.competitor_history).filter(([, h]) => h.markets > 0)
 
   return (
@@ -211,59 +185,11 @@ export function SubmissionStep({ market: m }: { market: MarketDetail }) {
           </datalist>
           <p className="muted tiny">Les nouvelles entreprises rejoignent la liste des concurrents ; leur historique sert pour les marchés suivants.</p>
 
-          <hr className="sep" />
-          <div className="bids-head">
-            <h4 className="subhead">Pièces administratives à fournir après la soumission</h4>
-            <span className={`badge ${missingPieces ? 'badge-amber' : 'badge-green'}`}>
-              {missingPieces ? `${missingPieces} à remettre` : 'Toutes remises'}
-            </span>
-          </div>
-          <div className="field pieces-deadline">
-            <label htmlFor="pieces-deadline">Délai fixé par l'autorité</label>
-            <input id="pieces-deadline" type="date" value={pieces.deadline}
-              onChange={(e) => { setPieces((p) => ({ ...p, deadline: e.target.value })); setPiecesDirty(true) }} />
-            <span className="field-hint">Un rappel s'affiche sous la cloche tant qu'une pièce manque.</span>
-          </div>
-          <ul className="provide-list">
-            {m.admin_pieces.map((p) => {
-              const st = PIECE_STATUS[p.company_status]
-              const at = pieces.provided[p.type.id]
-              return (
-                <li key={p.type.id} className={at ? 'is-provided' : undefined}>
-                  <span className="provide-name">
-                    <b>{p.type.code}</b> <span className="small">{p.type.name}</span>
-                    <span className={`badge ${st.tone}`}>{st.label}</span>
-                    {p.file && <a className="tiny" href={p.file.url} target="_blank" rel="noopener">Voir la pièce</a>}
-                  </span>
-                  <span className="provide-at">
-                    {at ? (
-                      <>
-                        <Icon name="check" className="icon ok" />
-                        <input type="date" aria-label={`Date de remise ${p.type.code}`} value={at}
-                          onChange={(e) => { setPieces((x) => ({ ...x, provided: { ...x.provided, [p.type.id]: e.target.value } })); setPiecesDirty(true) }} />
-                        <button type="button" className="btn btn-ghost icon-btn" aria-label={`Annuler la remise ${p.type.code}`}
-                          onClick={() => { setPieces((x) => ({ ...x, provided: { ...x.provided, [p.type.id]: '' } })); setPiecesDirty(true) }}><Icon name="x" /></button>
-                      </>
-                    ) : (
-                      <button type="button" className="btn btn-sm"
-                        onClick={() => { setPieces((x) => ({ ...x, provided: { ...x.provided, [p.type.id]: todayIso() } })); setPiecesDirty(true) }}>
-                        Remise aujourd'hui
-                      </button>
-                    )}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-
-          {(dirtyLots.size > 0 || piecesDirty) && <p className="dirty-note">Modifications non enregistrées</p>}
+          {dirtyLots.size > 0 && <p className="dirty-note">Modifications non enregistrées</p>}
           <StepFoot done={done} busy={busy || write.isPending}
             onSave={(complete) => save({
               submitted_at: deposit.submitted_at ? String(deposit.submitted_at).replace('T', ' ') : null,
               submission_place: deposit.submission_place || null,
-              receipt_file_id: deposit.receipt_file_id ?? null,
-              dispatch_file_id: deposit.dispatch_file_id ?? null,
-              pieces_deadline: pieces.deadline || null,
             }, complete, saveTables)} />
         </div>
       </section>

@@ -10,7 +10,7 @@ import { useStepSave } from './useStepSave'
 const LOAN = ['pret', 'prefinancement']
 
 /**
- * Étape 9 de la maquette : origine des fonds, banque, montant accordé, date, accord joint.
+ * Étape 10 (9 de la maquette) : origine des fonds, banque, montant accordé, date, accord joint.
  * Prêt ou préfinancement : taux, durée, frais et échéance ; les intérêts deviennent une dépense du marché.
  */
 export function FundingStep({ market: m }: { market: MarketDetail }) {
@@ -62,7 +62,7 @@ export function FundingStep({ market: m }: { market: MarketDetail }) {
     <div className="step-grid">
       <section className="card step-card">
         <div className="card-h">
-          <h3>9. Financement</h3>
+          <h3>10. Financement</h3>
           <StepBadge done={done} label={done ? 'Financement obtenu' : undefined} tone="badge-green" />
         </div>
         <div className="card-b">

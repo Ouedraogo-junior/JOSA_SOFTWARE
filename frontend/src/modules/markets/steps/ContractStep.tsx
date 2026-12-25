@@ -13,7 +13,7 @@ const addDays = (iso: string, days: number) => {
 }
 const daysUntil = (iso: string) => Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000)
 
-/** Étape 7 de la maquette : contrat reçu, signé et renvoyé, revenu avec l'ordre de service ; compte à rebours d'exécution. */
+/** Étape 8 (7 de la maquette) : contrat reçu, signé et renvoyé, revenu avec l'ordre de service ; compte à rebours d'exécution. */
 export function ContractStep({ market: m }: { market: MarketDetail }) {
   const done = m.completed_steps.includes('contrat')
   const { save, errors, setErrors, error, busy } = useStepSave(m, 'contrat')
@@ -40,7 +40,7 @@ export function ContractStep({ market: m }: { market: MarketDetail }) {
     <div className="step-grid">
       <section className="card step-card">
         <div className="card-h">
-          <h3>7. Contrat et ordre de service</h3>
+          <h3>8. Contrat et ordre de service</h3>
           <StepBadge done={done} label={done ? 'Exécution lancée' : undefined} tone="badge-green" />
         </div>
         <div className="card-b">

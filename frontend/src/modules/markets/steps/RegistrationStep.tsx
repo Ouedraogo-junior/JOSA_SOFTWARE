@@ -9,7 +9,7 @@ import { SideCard, StepBadge, StepFoot } from './common'
 import { useStepSave } from './useStepSave'
 
 /**
- * Étape 8 de la maquette : saisie par l'agent, validation par l'administrateur.
+ * Étape 9 (8 de la maquette) : saisie par l'agent, validation par l'administrateur.
  * Frais = montant du marché × taux d'enregistrement ; total = frais + droit ; le total devient une dépense du marché.
  */
 export function RegistrationStep({ market: m }: { market: MarketDetail }) {
@@ -51,7 +51,7 @@ export function RegistrationStep({ market: m }: { market: MarketDetail }) {
   return (
     <div className="step-grid">
       <section className="card step-card">
-        <div className="card-h"><h3>8. Enregistrement aux impôts</h3>{badge}</div>
+        <div className="card-h"><h3>9. Enregistrement aux impôts</h3>{badge}</div>
         <div className="card-b">
           {(error || errors.registration_on) && <div className="alert alert-error" role="alert">{errors.registration_on ?? error}</div>}
           <div className="form-grid">
@@ -120,7 +120,7 @@ export function RegistrationStep({ market: m }: { market: MarketDetail }) {
             <div><span>+ Droit d'enregistrement</span><span className="mono">{num(duty)}</span></div>
             <div className="tot"><span>Total</span><span className="mono">{fcfa(total)}</span></div>
           </div>
-          <p className="tiny muted">Taux et base par défaut : Paramètres › Taux. Le montant est celui attribué à l'étape 6.</p>
+          <p className="tiny muted">Taux et base par défaut : Paramètres › Taux. Le montant est celui attribué à l'étape 7.</p>
         </SideCard>
       </div>
     </div>

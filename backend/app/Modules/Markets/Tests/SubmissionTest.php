@@ -69,15 +69,25 @@ class SubmissionTest extends TestCase
         $this->putJson("/api/markets/{$m['id']}/steps/soumission", ['complete' => true])
             ->assertUnprocessable()->assertJsonValidationErrors('submitted_at');
 
-        $this->putJson("/api/markets/{$m['id']}/steps/soumission", [
-            'submitted_at' => '2026-12-05 08:45', 'submission_place' => 'Secrétariat de la PRM CHU-YO',
-            'dispatch_file_id' => $file, 'pieces_deadline' => '2026-12-08', 'complete' => true,
+        $r = $this->putJson("/api/markets/{$m['id']}/steps/soumission", [
+            'submitted_at' => '2026-12-05 08:45', 'submission_place' => 'Secrétariat de la PRM CHU-YO', 'complete' => true,
         ])->assertOk()
             ->assertJsonPath('submitted_at', '2026-12-05 08:45')
-            ->assertJsonPath('dispatch_file.id', $file)
-            ->assertJsonPath('current_step', 'resultat')
+            ->assertJsonPath('current_step', 'administratif')
             ->assertJsonPath('status', 'resultat_attendu')
             ->assertJsonPath('status_label', 'Résultat attendu');
+        // Le dossier administratif ne bloque pas : le résultat est ouvert.
+        $this->assertSame(['soumission' => 'done', 'administratif' => 'current', 'resultat' => 'upcoming'],
+            collect($r->json('steps'))->whereIn('key', ['soumission', 'administratif', 'resultat'])->pluck('state', 'key')->all());
+        $this->assertTrue(collect($r->json('steps'))->firstWhere('key', 'resultat')['open']);
+
+        // Bordereau signé et accusé de réception : à l'étape « Dossier administratif ».
+        $this->putJson("/api/markets/{$m['id']}/steps/administratif", [
+            'dispatch_file_id' => $file, 'pieces_deadline' => '2026-12-08', 'complete' => true,
+        ])->assertOk()
+            ->assertJsonPath('dispatch_file.id', $file)
+            ->assertJsonPath('pieces_deadline', '2026-12-08')
+            ->assertJsonPath('current_step', 'resultat');
     }
 
     public function test_tableau_des_soumissionnaires_et_concurrents_crees_automatiquement(): void
@@ -136,7 +146,8 @@ class SubmissionTest extends TestCase
     public function test_pieces_administratives_a_fournir_et_rappel(): void
     {
         $m = $this->ready();
-        $this->putJson("/api/markets/{$m['id']}/steps/soumission", ['submitted_at' => '2026-12-02 08:00', 'pieces_deadline' => '2026-12-04', 'complete' => true])->assertOk();
+        $this->putJson("/api/markets/{$m['id']}/steps/soumission", ['submitted_at' => '2026-12-02 08:00', 'complete' => true])->assertOk();
+        $this->putJson("/api/markets/{$m['id']}/steps/administratif", ['pieces_deadline' => '2026-12-04'])->assertOk();
 
         $types = $this->within($this->josa, fn () => AdminPieceType::orderBy('position')->pluck('id'));
         $alert = fn () => collect($this->getJson('/api/alerts')->json('data'))->firstWhere('key', "markets.pieces.{$m['id']}");
@@ -159,5 +170,36 @@ class SubmissionTest extends TestCase
 
         $this->putJson("/api/markets/{$m['id']}/admin-pieces", ['pieces' => [['admin_piece_type_id' => $types->last(), 'provided_at' => '2026-12-09']]])
             ->assertUnprocessable();
+    }
+
+    public function test_bordereau_d_envoi_genere_avec_les_pieces_cochees(): void
+    {
+        $m = $this->ready();
+        $this->putJson("/api/markets/{$m['id']}/steps/soumission", ['submitted_at' => '2026-12-02 08:00', 'complete' => true])->assertOk();
+        $types = $this->within($this->josa, fn () => AdminPieceType::orderBy('position')->get(['id', 'code']));
+        $drtss = $types->firstWhere('code', 'DRTSS');
+        $asf = $types->firstWhere('code', 'ASF');
+
+        // DRTSS retirée de l'envoi, ASF en 2 exemplaires ; une pièce retirée ne fait plus l'objet d'un rappel.
+        $r = $this->putJson("/api/markets/{$m['id']}/admin-pieces", ['pieces' => [
+            ['admin_piece_type_id' => $drtss->id, 'included' => false],
+            ['admin_piece_type_id' => $asf->id, 'copies' => 2],
+        ]])->assertOk();
+        $rows = collect($r->json('admin_pieces'))->keyBy('type.code');
+        $this->assertFalse($rows['DRTSS']['included']);
+        $this->assertSame(2, $rows['ASF']['copies']);
+
+        $this->putJson("/api/markets/{$m['id']}/steps/administratif", ['pieces_deadline' => '2026-12-10', 'dispatch_recipient' => 'Personne Responsable de la Commande Publique'])->assertOk();
+        $alert = collect($this->getJson('/api/alerts')->json('data'))->firstWhere('key', "markets.pieces.{$m['id']}");
+        $this->assertSame('5 pièce(s) administrative(s) à fournir — CHU-YO', $alert['title']);
+
+        $doc = $this->getJson("/api/markets/{$m['id']}/documents/bordereau_envoi")->assertOk();
+        $html = $doc->json('sections.0.html');
+        $this->assertStringContainsString('BORDEREAU D’ENVOI DE PIÈCES ADMINISTRATIVES', $html);
+        $this->assertStringContainsString('Personne Responsable de la Commande Publique', $html);
+        $this->assertStringContainsString('Attestation de situation fiscale <b>(ASF)</b></td><td class="c">2', $html);
+        $this->assertStringNotContainsString('DRTSS', $html);
+        $this->assertStringContainsString('<table class="doc-table">', $html, 'le tableau est inséré tel quel');
+        $this->assertSame('[tableau des pièces]', $doc->json('sections.0.letter.values.pieces_tableau'));
     }
 }

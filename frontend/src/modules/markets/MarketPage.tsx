@@ -10,6 +10,7 @@ import { STATUS_TONE, useMarket, type MarketDetail, type StepKey, type StepState
 import { DocumentWindow } from '../documents/DocumentWindow'
 import { MarketDocuments } from '../documents/MarketDocuments'
 import { MarketFormSheet } from './MarketFormSheet'
+import { AdminStep } from './steps/AdminStep'
 import { BondStep } from './steps/BondStep'
 import { LockPane, SideCard } from './steps/common'
 import { FinancialStep } from './steps/FinancialStep'
@@ -171,6 +172,7 @@ function StepPanel({ market: m, step }: { market: MarketDetail; step: StepState 
     case 'financiere': return <FinancialStep market={m} />
     case 'technique': return <TechnicalStep market={m} />
     case 'soumission': return <SubmissionStep market={m} />
+    case 'administratif': return <AdminStep market={m} />
     case 'resultat': return <ResultStep market={m} />
     case 'contrat': return <ContractStep market={m} />
     case 'enregistrement': return <RegistrationStep market={m} />

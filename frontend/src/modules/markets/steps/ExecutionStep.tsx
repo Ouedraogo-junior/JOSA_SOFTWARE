@@ -14,7 +14,7 @@ import { Countdown, SideCard, StepFoot } from './common'
 import { useStepSave } from './useStepSave'
 
 /**
- * Étape 10 de la maquette : exécution locale ou extérieure, livraisons et bordereaux,
+ * Étape 11 (10 de la maquette) : exécution locale ou extérieure, livraisons et bordereaux,
  * réceptions et PV (fin du marché), facture définitive.
  */
 export function ExecutionStep({ market: m }: { market: MarketDetail }) {
@@ -50,7 +50,7 @@ export function ExecutionStep({ market: m }: { market: MarketDetail }) {
       <div className="step-side">
         <section className="card step-card">
           <div className="card-h">
-            <h3>10. Exécution</h3>
+            <h3>11. Exécution</h3>
             <div className="seg" role="radiogroup" aria-label="Type d'exécution">
               {([['locale', 'Locale'], ['exterieure', 'Extérieure']] as const).map(([v, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={type === v} className={type === v ? 'on navy' : ''} onClick={() => setType(v)}>
@@ -105,7 +105,7 @@ export function ExecutionStep({ market: m }: { market: MarketDetail }) {
 
       <div className="step-side">
         <SideCard title="Délai d'exécution">
-          {!end ? <p className="muted small">Pas d'ordre de service saisi (étape 7).</p> : m.reception_pv_on ? (
+          {!end ? <p className="muted small">Pas d'ordre de service saisi (étape 8).</p> : m.reception_pv_on ? (
             <div className={`note ${m.delay_days > 0 ? 'note-warn' : 'note-ok'}`}>
               <Icon name={m.delay_days > 0 ? 'alert' : 'check'} />
               <div>Exécution terminée le {frDate(m.reception_pv_on)}

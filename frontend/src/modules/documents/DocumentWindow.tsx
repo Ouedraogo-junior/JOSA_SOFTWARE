@@ -3,12 +3,14 @@ import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api, errorMessage } from '../../shared/api/client'
+import { uploadFile } from '../../shared/api/resources'
 import { todayIso } from '../../shared/lib/format'
 import { clearDraft, readDraft, writeDraft, type Draft } from '../../shared/lib/useDraft'
 import { DraftBanner } from '../../shared/ui/DraftBanner'
 import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
 import { DOC_PARAMS, useBranding, useDocsList, type DocResponse } from './api'
+import { FileSheets } from './FileSheets'
 import { LetterEditor, type LetterEditorHandle } from './LetterEditor'
 import { PaperSheet, PrintBands, SignBlock } from './Paper'
 import { downloadWord } from './word'
@@ -42,6 +44,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
   const [zoom, setZoom] = useState<number | 'fit'>('fit')
   const [fitZoom, setFitZoom] = useState(1)
   const editor = useRef<LetterEditorHandle>(null)
+  const ownInput = useRef<HTMLInputElement>(null)
   const stage = useRef<HTMLDivElement>(null)
 
   const branding = useBranding()
@@ -150,6 +153,28 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
       await refresh()
     }, 'Lettre enregistrée pour ce marché.', () => { setEditing(false); setTemplateBody(null); forgetDraft() })
   }
+  // Document fourni par l'utilisateur (lettre de soumission, pièces techniques) : il remplace le document généré.
+  const replaceable = !!entry?.replaceable && !!d && d.sections.length === 1 && first?.type === type
+  const own = replaceable ? first?.file : undefined
+  const hasFiles = !!d?.sections.some((s) => s.file)
+  const attachOwn = (file: File) => act(async () => {
+    const stored = await uploadFile(file)
+    await api.put(`${base}/documents/${type}/file`, { file_id: stored.id, scope_id: scopeId })
+    await refresh()
+  }, 'Votre fichier sera utilisé pour ce document.')
+  const backToGenerated = () => act(async () => {
+    await api.delete(`${base}/documents/${type}/file`, { params: { scope_id: scopeId ?? undefined } })
+    await refresh()
+  }, 'Le document généré est de nouveau utilisé.')
+  // Pages fournies dans l'impression : en-tête et pied de page dans chaque feuille générée, pas de bandeaux fixes.
+  useEffect(() => {
+    if (!hasFiles) return
+    const root = document.documentElement
+    const had = root.classList.contains('print-flow')
+    root.classList.add('print-flow')
+    return () => { if (!had) root.classList.remove('print-flow') }
+  }, [hasFiles])
+
   const saveAsTemplate = () => {
     const body = editor.current?.body()
     if (!body || !saveAs?.trim()) return
@@ -238,9 +263,12 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
             <div className="doc-actions">
               {!editing ? (
                 <>
-                  {letter && <button className="btn" onClick={() => setEditing(true)}><Icon name="edit" /> Modifier</button>}
-                  {letter?.saved && <span className="badge badge-blue">Modifiée pour ce marché</span>}
-                  <button className="btn" onClick={() => downloadWord(d, b)}><Icon name="download" /> Télécharger (Word)</button>
+                  {letter && !own && <button className="btn" onClick={() => setEditing(true)}><Icon name="edit" /> Modifier</button>}
+                  {letter?.saved && !own && <span className="badge badge-blue">Modifiée pour ce marché</span>}
+                  {replaceable && !own && (
+                    <button className="btn" disabled={busy} onClick={() => ownInput.current?.click()}><Icon name="upload" /> Utiliser mon fichier</button>
+                  )}
+                  {!own && <button className="btn" onClick={() => downloadWord({ ...d, sections: d.sections.filter((s) => !s.file) }, b)}><Icon name="download" /> Télécharger (Word)</button>}
                   <button className="btn btn-primary" onClick={() => window.print()}><Icon name="print" /> Imprimer / PDF</button>
                 </>
               ) : (
@@ -276,6 +304,16 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
                 </div>
               </div>
             )}
+            <input ref={ownInput} type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,image/*"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) attachOwn(f) }} />
+            {own && (
+              <div className="own-file-bar">
+                <Icon name="paperclip" />
+                <span className="grow">Votre fichier est utilisé pour ce document : <a href={own.url} target="_blank" rel="noopener"><b>{own.original_name}</b></a></span>
+                <button className="btn btn-sm" disabled={busy} onClick={() => ownInput.current?.click()}>Remplacer</button>
+                <button className="btn btn-sm btn-ghost" disabled={busy} onClick={backToGenerated}>Revenir au document généré</button>
+              </div>
+            )}
             {!editing && letter && letterDraft && (
               <DraftBanner savedAt={letterDraft.savedAt} what="Une modification de cette lettre non enregistrée"
                 onDiscard={forgetDraft}
@@ -299,7 +337,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
             <>
               <PrintBands b={b} />
               <div className="papers" style={{ zoom: editing ? 1 : scale }}>
-                {d.sections.map((s, i) => (
+                {d.sections.map((s, i) => s.file ? <FileSheets key={`file-${s.type}-${s.lot_id ?? ''}-${s.staff_id ?? ''}-${i}`} file={s.file} /> : (
                   <PaperSheet key={`${s.type}-${s.lot_id ?? ''}-${s.staff_id ?? ''}-${i}`} b={b}>
                     {editing && i === 0 && letter ? (
                       <LetterEditor key={templateBody?.id ?? 'current'} editorRef={editor} onInput={keepDraft} body={templateBody?.body ?? letter.body} values={letter.values} />

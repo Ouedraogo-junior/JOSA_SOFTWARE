@@ -19,7 +19,38 @@ class MarketAlerts
         return [
             ...$this->deposits(), ...$this->bonds(), ...$this->piecesToProvide(), ...$this->executions(), ...$this->registrations(),
             ...$this->receiptsToValidate(), ...$this->latePayments(), ...$this->retentions(), ...$this->repayments(),
+            ...$this->paymentDossiers(),
         ];
+    }
+
+    /** Facture déposée, marché pas encore clôturé : pièces du dossier de paiement qui manquent. */
+    private function paymentDossiers(): array
+    {
+        if (! $this->settings->get('alerts.payment_on')) {
+            return [];
+        }
+        $presenter = app(MarketPresenter::class);
+
+        return Market::with(['authority:id,name,acronym', 'files.file', 'deliveries.signedFile', 'receptionPvFile', 'contractFile'])
+            ->whereNotNull('invoice_number')->whereNull('closed_at')
+            ->get()
+            ->map(function (Market $m) use ($presenter) {
+                $pieces = $presenter->paymentDossier($m);
+                $have = collect($pieces)->whereNotNull('file')->count();
+                if ($have === count($pieces)) {
+                    return null;
+                }
+                $who = $m->authority->acronym ?: $m->authority->name;
+
+                return [
+                    'key' => "markets.payment_dossier.{$m->id}",
+                    'icon' => 'doc',
+                    'tone' => 'amber',
+                    'title' => "Dossier de paiement incomplet ({$have}/".count($pieces).") — {$who}",
+                    'subtitle' => 'Manque : '.collect($pieces)->whereNull('file')->pluck('label')->map(fn ($l) => explode(' (', $l)[0])->implode(', '),
+                    'link' => "/marches/public/{$m->id}/paiement",
+                ];
+            })->filter()->values()->all();
     }
 
     /** Encaissements saisis, à valider par l'administrateur avant d'être comptés. */
@@ -184,8 +215,10 @@ class MarketAlerts
             ->whereIn('status', ['soumis', 'resultat_attendu'])
             ->get()
             ->map(function (Market $m) use ($required) {
+                // Pièces retirées de l'envoi pour ce marché : pas de rappel.
+                $excluded = $m->adminPieces->where('included', false)->pluck('admin_piece_type_id');
                 $provided = $m->adminPieces->whereNotNull('provided_at')->pluck('admin_piece_type_id');
-                $missing = $required->diff($provided)->count();
+                $missing = $required->diff($excluded)->diff($provided)->count();
                 if ($missing === 0) {
                     return null;
                 }
@@ -199,7 +232,7 @@ class MarketAlerts
                     'title' => "{$missing} pièce(s) administrative(s) à fournir — {$who}",
                     'subtitle' => $left < 0 ? 'Délai dépassé le '.$m->pieces_deadline->format('d/m/Y')
                         : ($left === 0 ? "À remettre aujourd'hui" : 'À remettre avant le '.$m->pieces_deadline->format('d/m/Y')),
-                    'link' => "/marches/public/{$m->id}/soumission",
+                    'link' => "/marches/public/{$m->id}/administratif",
                 ];
             })->filter()->values()->all();
     }
