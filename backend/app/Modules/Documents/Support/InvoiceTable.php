@@ -13,9 +13,9 @@ class InvoiceTable
     /** @param string $rows lignes produites par row() et group() */
     public static function render(string $rows): string
     {
-        return '<table class="inv-table"><thead><tr><th class="c" style="width:4%">N°</th><th>Désignation</th><th class="c" style="width:7%">Qté</th>'
-            .'<th class="c" style="width:11%">Cond.</th><th class="c" style="width:10%">Délai de livraison</th>'
-            .'<th class="r" style="width:11%">P.U. HTVA</th><th class="r" style="width:12%">Total HTVA</th></tr></thead>'
+        return '<table class="inv-table"><thead><tr><th class="c" style="width:4%">N°</th><th>Désignation</th><th class="c" style="width:6%">Qté</th>'
+            .'<th class="c" style="width:12%">Cond.</th><th class="c" style="width:9%">Délai de livraison</th>'
+            .'<th class="r" style="width:10%">P.U. HTVA</th><th class="r" style="width:12%">Total HTVA</th></tr></thead>'
             .'<tbody>'.($rows ?: '<tr><td colspan="'.self::COLUMNS.'" class="c missing">Aucun article</td></tr>').'</tbody></table>';
     }
 

@@ -842,6 +842,11 @@ body.doc-open {
   padding: 4mm 11mm 5mm;
 }
 
+/* Facture : le titre reste en haut ; des lignes vides prolongent le tableau (invoiceFill.ts). */
+.paper-body:has(.inv:not(.dn)) {
+  vertical-align: top;
+}
+
 .inv-head {
   display: flex;
   justify-content: space-between;
@@ -946,6 +951,12 @@ body.doc-open {
 
 .inv-table tbody tr:nth-child(even) td {
   background: #f8fafc;
+}
+
+/* Filets verticaux légers : les lignes vides se lisent comme un tableau à remplir. */
+.inv:not(.dn) .inv-table td {
+  border-left: 1px solid #e3e7ee;
+  border-right: 1px solid #e3e7ee;
 }
 
 .inv-table .c {

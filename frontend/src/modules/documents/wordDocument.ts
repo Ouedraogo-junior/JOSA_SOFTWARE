@@ -12,6 +12,7 @@ import {
   type IBorderOptions, type IParagraphOptions, type IRunOptions, type ISectionOptions, type ITableCellOptions,
 } from 'docx'
 import type { Branding, DocResponse, DocSection } from './api'
+import { addRows } from './invoiceFill'
 import { contacts, ids, lines } from './letterheadText'
 
 type Block = Paragraph | Table
@@ -206,7 +207,7 @@ function dataTable(el: HTMLTableElement, ctx: Context): Table {
             verticalAlign: invoice && !th ? VerticalAlignTable.TOP : VerticalAlignTable.CENTER,
             shading: fill ? { type: ShadingType.CLEAR, fill, color: 'auto' } : undefined,
             borders: invoice
-              ? { top: NONE, left: NONE, right: NONE, bottom: rule }
+              ? { top: NONE, left: delivery || th ? NONE : rule, right: delivery || th ? NONE : rule, bottom: rule }
               : { top: line('222222'), bottom: line('222222'), left: line('222222'), right: line('222222') },
           })
         }),
@@ -604,6 +605,8 @@ export interface WordOptions {
   withSign: boolean
   /** Pour chaque section : tient sur une page (elle est alors centrée en hauteur, comme dans l'aperçu). */
   short: boolean[]
+  /** Pour chaque section : lignes vides ajoutées au tableau d'une facture courte. */
+  fill: number[]
   /** Pages d'un document fourni (PDF ou image), en adresses « data: ». */
   pages: (section: DocSection) => Promise<string[]>
 }
@@ -634,6 +637,7 @@ export async function buildWord(d: DocResponse, b: Branding, options: WordOption
     }
 
     const root = new DOMParser().parseFromString(s.html, 'text/html').body
+    addRows(root, options.fill[i])
     const invoice = !!root.querySelector('.inv')
     const side = invoice ? 11 : 16
     if (!heads.has(side)) heads.set(side, await letterhead(b, side))

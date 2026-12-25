@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/Icon'
 import { useToast } from '../../shared/ui/Toast'
 import { DOC_PARAMS, useBranding, useDocsList, type DocResponse } from './api'
 import { FileSheets } from './FileSheets'
+import { isInvoice } from './invoiceFill'
 import { LetterEditor, type LetterEditorHandle } from './LetterEditor'
 import { PaperSheet, PrintBands, SignBlock } from './Paper'
 import { downloadWord } from './word'
@@ -355,7 +356,7 @@ export function DocumentWindow({ base, type }: { base: string; type: string }) {
               <PrintBands b={b} />
               <div className="papers" style={{ zoom: editing ? 1 : scale }}>
                 {d.sections.map((s, i) => s.file ? <FileSheets key={`file-${s.type}-${s.lot_id ?? ''}-${s.staff_id ?? ''}-${i}`} file={s.file} /> : (
-                  <PaperSheet key={`${s.type}-${s.lot_id ?? ''}-${s.staff_id ?? ''}-${i}`} b={b}>
+                  <PaperSheet key={`${s.type}-${s.lot_id ?? ''}-${s.staff_id ?? ''}-${i}`} b={b} fill={isInvoice(s.html) ? s.html : undefined}>
                     {editing && i === 0 && letter ? (
                       <LetterEditor key={templateBody?.id ?? 'current'} editorRef={editor} onInput={keepDraft} body={templateBody?.body ?? letter.body} values={letter.values} />
                     ) : (

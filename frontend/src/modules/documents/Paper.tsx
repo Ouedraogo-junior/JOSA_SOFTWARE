@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Branding, DocResponse } from './api'
+import { keepFilled } from './invoiceFill'
 import { GeneratedFooter, GeneratedHeader } from './Letterhead'
 
 const usesImages = (b: Branding) => (b.letterhead_mode ?? (b.header_url || b.footer_url ? 'image' : 'generated')) === 'image'
@@ -35,9 +36,16 @@ export function SignBlock({ sign, b, withImages }: { sign: DocResponse['sign']; 
  * Une feuille A4. À l'écran : en-tête et pied de page dans la feuille.
  * À l'impression : le tableau réserve leur place sur chaque page, et les bandeaux fixes s'y impriment.
  */
-export function PaperSheet({ b, children }: { b: Branding; children: ReactNode }) {
+export function PaperSheet({ b, fill, children }: {
+  b: Branding
+  /** Facture : contenu à prolonger par des lignes vides jusqu'en bas de la page. */
+  fill?: string
+  children: ReactNode
+}) {
+  const sheet = useRef<HTMLElement>(null)
+  useLayoutEffect(() => (fill && sheet.current ? keepFilled(sheet.current) : undefined), [fill, b])
   return (
-    <section className="paper" style={{ ['--brand-doc' as string]: b.brand_color ?? '#1f3a5f' }}>
+    <section ref={sheet} className="paper" style={{ ['--brand-doc' as string]: b.brand_color ?? '#1f3a5f' }}>
       <table className="paper-frame">
         <thead><tr><td><div className="paper-head"><LetterHeader b={b} /></div></td></tr></thead>
         <tfoot><tr><td><div className="paper-foot"><LetterFooter b={b} /></div></td></tr></tfoot>
