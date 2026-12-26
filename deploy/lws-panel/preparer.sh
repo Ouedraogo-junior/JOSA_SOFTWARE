@@ -29,7 +29,7 @@ cp -R frontend/dist/. "$TMP/htdocs/"
 cp backend/public/robots.txt "$TMP/htdocs/"
 cp deploy/lws-panel/index.php "$TMP/htdocs/index.php"
 # Une seule adresse (la session y est attachée) : toute autre y renvoie. __DOMAINE__ est remplacé à l'installation.
-awk '{ print } /^ *RewriteEngine On/ && !done { print ""; print "    RewriteCond %{HTTP_HOST} !^__DOMAINE__$ [NC]"; print "    RewriteRule ^(.*)$ https://__DOMAINE__/$1 [L,R=301]"; done = 1 }' \
+awk '{ print } /^ *RewriteEngine On/ && !done { print "    RewriteBase /"; print ""; print "    RewriteCond %{HTTP_HOST} !^__DOMAINE__$ [NC]"; print "    RewriteRule ^(.*)$ https://__DOMAINE__/$1 [L,R=301]"; done = 1 }' \
   backend/public/.htaccess > "$TMP/htdocs/.htaccess"
 git log -1 --format='%h %s' > "$TMP/version.txt"
 
