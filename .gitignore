@@ -6,3 +6,7 @@ Thumbs.db
 *.swp
 
 # Les dossiers backend/ et frontend/ ont leur propre .gitignore
+
+# Livraison pour LWS Panel (deploy/lws-panel/preparer.sh)
+/josa-livraison.zip
+/josa-installer.sh
