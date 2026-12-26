@@ -117,6 +117,9 @@ Le dossier web `htdocs` est imposé et les liens qui en sortent sont refusés. L
 3. Dans le terminal du serveur : `bash ~/htdocs/josa-installer.sh gestion.groupejosa.com`
    (le sous-domaine doit déjà exister ; son dossier est cherché dans `htdocs`).
 
+Pour éviter toute saisie dans le terminal : copier `deploy/lws-panel/josa-config.php`, le remplir et l'envoyer aussi dans `htdocs`
+(il est retiré du web dès le lancement et effacé à la fin ; ne jamais l'enregistrer rempli dans Git). Sinon :
+
 La première fois, la commande demande les accès de la base et le mot de passe du Superadmin (`fasodev`),
 puis propose de créer la structure JOSA AMC sans données de démonstration (`php artisan app:josa`).
 Pour une mise à jour, mêmes étapes : le `.env`, les fichiers des utilisateurs et les données sont conservés.

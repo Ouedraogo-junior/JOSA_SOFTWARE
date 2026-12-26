@@ -16,7 +16,7 @@ if [ -n "$(git status --porcelain -- backend frontend)" ]; then
 fi
 
 echo "== Interface"
-(cd frontend && npm install --no-audit --no-fund && npm run build)
+(cd frontend && npm ci --no-audit --no-fund && npm run build)
 
 echo "== Assemblage"
 TMP="$(mktemp -d)"

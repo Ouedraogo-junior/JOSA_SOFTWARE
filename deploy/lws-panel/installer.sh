@@ -2,11 +2,25 @@
 # Sur le serveur LWS Panel : première installation ET mises à jour.
 #   bash ~/htdocs/josa-installer.sh gestion.groupejosa.com
 # Pour une mise à jour, l'adresse est facultative (elle est relue dans le .env).
+# Sans aucune question : remplir josa-config.php et l'envoyer aussi dans htdocs.
 # Ne touche jamais au .env existant, ni aux fichiers des utilisateurs (storage), ni aux données.
 set -euo pipefail
 ROOT="$HOME/htdocs"
 APP="$HOME/backend-josa"
 DOMAIN="${1:-}"
+
+# Réponses préparées : le fichier quitte tout de suite le dossier web ; le déroulement est aussi écrit dans un journal.
+CONF="$HOME/josa-config.php"
+if [ -f "$ROOT/josa-config.php" ]; then mv -f "$ROOT/josa-config.php" "$CONF"; chmod 600 "$CONF"; fi
+AUTO=non
+conf() { php -r '$c = require $argv[1]; $v = $c[$argv[2]] ?? ""; echo is_bool($v) ? ($v ? "oui" : "non") : $v;' "$CONF" "$1"; }
+if [ -f "$CONF" ]; then
+  if ! php -l "$CONF" >/dev/null 2>&1; then echo "josa-config.php contient une erreur d'écriture (apostrophe ou virgule manquante). Corrigez-le et renvoyez-le."; exit 1; fi
+  AUTO=oui
+  rm -f "$HOME/josa-journal.txt"; (umask 077; : > "$HOME/josa-journal.txt")
+  exec > >(tee "$HOME/josa-journal.txt") 2>&1
+  DOMAIN="${DOMAIN:-$(conf adresse)}"
+fi
 if [ -z "$DOMAIN" ] && [ -f "$APP/.env" ]; then DOMAIN="$(sed -n 's/^APP_URL=//p' "$APP/.env")"; fi
 if [ -z "$DOMAIN" ]; then read -r -p "Adresse du site (ex. gestion.groupejosa.com) : " DOMAIN; fi
 DOMAIN="${DOMAIN#http://}"; DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%%/*}"
@@ -50,7 +64,8 @@ if [ ! -f "$APP/.env" ]; then
   if [ "$SEEN" != "josa-ok" ]; then
     echo "$SITE n'ouvre pas (encore) le dossier $WEB."
     echo "Sous-domaine créé il y a peu ? Attendez quelques minutes. Vérifiez aussi le certificat SSL du sous-domaine."
-    read -r -p "Continuer quand même ? (o/N) " GO
+    GO=n
+    if [ $AUTO = non ]; then read -r -p "Continuer quand même ? (o/N) " GO; fi
     if [ "$GO" != "o" ]; then echo "Rien n'a été installé."; exit 1; fi
   else
     echo "Adresse : $SITE ouvre bien $WEB"
@@ -62,13 +77,23 @@ if [ ! -f "$APP/.env" ]; then
   echo
   echo "== Base de données (informations de LWS Panel)"
   ok=non
+  if [ $AUTO = oui ]; then
+    ADMIN_P="$(conf superadmin_mot_de_passe)"
+    if [ "${#ADMIN_P}" -lt 8 ]; then echo "josa-config.php : choisissez un mot de passe Superadmin d'au moins 8 caractères."; exit 1; fi
+  fi
   for i in 1 2 3; do
-    read -r -p "Serveur de la base : " DB_H
-    read -r -p "Nom de la base : " DB_N
-    read -r -p "Utilisateur : " DB_U
-    read -r -s -p "Mot de passe (rien ne s'affiche, c'est normal) : " DB_P; echo
+    if [ $AUTO = oui ]; then
+      DB_H="$(conf base_serveur)"; DB_N="$(conf base_nom)"; DB_U="$(conf base_utilisateur)"; DB_P="$(conf base_mot_de_passe)"
+      echo "Serveur : $DB_H   Base : $DB_N   Utilisateur : $DB_U"
+    else
+      read -r -p "Serveur de la base : " DB_H
+      read -r -p "Nom de la base : " DB_N
+      read -r -p "Utilisateur : " DB_U
+      read -r -s -p "Mot de passe (rien ne s'affiche, c'est normal) : " DB_P; echo
+    fi
     export DB_H DB_N DB_U DB_P DOMAIN
     if php -r 'try { new PDO("mysql:host=".getenv("DB_H").";dbname=".getenv("DB_N").";charset=utf8mb4", getenv("DB_U"), getenv("DB_P"), [PDO::ATTR_TIMEOUT => 10]); } catch (Throwable $e) { echo "Connexion refusée : ", $e->getMessage(), "\n"; exit(1); }'; then ok=oui; break; fi
+    if [ $AUTO = oui ]; then echo "Corrigez josa-config.php, renvoyez-le dans htdocs et relancez."; break; fi
     echo "Vérifiez les informations et recommencez."; echo
   done
   if [ $ok = non ]; then echo "Rien n'a été installé. Relancez la commande avec les bonnes informations."; trap - ERR; exit 1; fi
@@ -140,11 +165,14 @@ count() { php -r 'require "vendor/autoload.php"; $a = require "bootstrap/app.php
 if [ "$(count admin)" = 0 ]; then
   STEP="création du compte Superadmin"
   echo; echo "== Compte Superadmin (choisissez un mot de passe solide)"
-  php artisan app:superadmin fasodev --name="FasoDev"
+  if [ $AUTO = oui ]; then php artisan app:superadmin fasodev --name="FasoDev" --password="$(conf superadmin_mot_de_passe)"
+  else php artisan app:superadmin fasodev --name="FasoDev"; fi
 fi
 if [ "$(count structure)" = 0 ]; then
   STEP="création de la structure"
-  echo; read -r -p "Créer la structure JOSA AMC avec son en-tête et ses modèles, sans marchés ? (O/n) " GO
+  echo; GO=n
+  if [ $AUTO = non ]; then read -r -p "Créer la structure JOSA AMC avec son en-tête et ses modèles, sans marchés ? (O/n) " GO
+  elif [ "$(conf creer_structure_josa)" = oui ]; then GO=o; fi
   if [ "$GO" != "n" ]; then php artisan app:josa; fi
 fi
 
@@ -158,7 +186,8 @@ echo "Application  /up      : $(check "$SITE/up") (attendu 200)"
 echo "Interface    /        : $(check "$SITE/") (attendu 200)"
 echo "API          /api/me  : $(check "$SITE/api/me") (attendu 401 : non connecté)"
 
-rm -rf "$NEW" "$HOME/josa-livraison.zip"
+rm -rf "$NEW" "$HOME/josa-livraison.zip" "$CONF"
 trap - ERR
 rm -f "$ROOT/josa-installer.sh" "$WEB/josa-installer.sh"
 echo; echo "Terminé : $SITE"
+if [ $AUTO = oui ]; then sleep 1; echo "Pour tout relire : clear; cat ~/josa-journal.txt"; fi
