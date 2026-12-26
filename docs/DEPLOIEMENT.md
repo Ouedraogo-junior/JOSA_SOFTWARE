@@ -110,17 +110,14 @@ Le site passe quelques secondes en maintenance pendant les migrations.
 ## Hébergement LWS Panel (sans cPanel)
 
 Le dossier web `htdocs` est imposé et les liens qui en sortent sont refusés. L'application est donc installée dans
-`~/backend-josa` (hors du web) et `htdocs` ne reçoit que le contenu public, avec un `index.php` adapté.
+`~/backend-josa` (hors du web) ; le dossier du site ne reçoit que le contenu public, avec un `index.php` adapté.
 
 1. Sur le poste, tout étant enregistré dans Git : `bash deploy/lws-panel/preparer.sh`
-2. Envoyer `josa-livraison.zip` et `josa-installer.sh` dans `htdocs`.
-3. Dans le terminal du serveur : `bash ~/htdocs/josa-installer.sh gestion.groupejosa.com`
-   (le sous-domaine doit déjà exister ; son dossier est cherché dans `htdocs`).
+2. Envoyer dans `htdocs` : `josa-livraison.zip`, `josa-installer.php` et, la première fois, `josa-config.php` rempli
+   (adresse, base de données, mot de passe Superadmin). Le sous-domaine et son certificat SSL doivent déjà exister.
+3. Dans le terminal du serveur : `php ~/htdocs/josa-installer.php` ; déroulement dans `~/josa-journal.txt`.
 
-Pour éviter toute saisie dans le terminal : copier `deploy/lws-panel/josa-config.php`, le remplir et l'envoyer aussi dans `htdocs`
-(il est retiré du web dès le lancement et effacé à la fin ; ne jamais l'enregistrer rempli dans Git). Sinon :
-
-La première fois, la commande demande les accès de la base et le mot de passe du Superadmin (`fasodev`),
-puis propose de créer la structure JOSA AMC sans données de démonstration (`php artisan app:josa`).
-Pour une mise à jour, mêmes étapes : le `.env`, les fichiers des utilisateurs et les données sont conservés.
+L'installeur est en PHP seul, car le terminal de LWS n'a que très peu de commandes. `josa-config.php` n'affiche rien
+depuis le web, il est retiré de `htdocs` dès le lancement et effacé à la fin ; ne jamais l'enregistrer rempli dans Git.
+Pour une mise à jour, mêmes étapes sans `josa-config.php` : le `.env`, les fichiers et les données sont conservés.
 Ne pas lancer `db:seed` chez un client : cette commande crée des données et des comptes de démonstration.

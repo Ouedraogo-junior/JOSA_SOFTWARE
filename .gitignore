@@ -9,5 +9,5 @@ Thumbs.db
 
 # Livraison pour LWS Panel (deploy/lws-panel/preparer.sh)
 /josa-livraison.zip
-/josa-installer.sh
+/josa-installer.php
 /josa-config.php

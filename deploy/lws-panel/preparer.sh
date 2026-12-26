@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sur votre ordinateur : prépare les deux fichiers à envoyer sur un hébergement LWS Panel.
 #   bash deploy/lws-panel/preparer.sh
-# Résultat, à la racine du projet : josa-livraison.zip et josa-installer.sh (à déposer dans htdocs).
+# Résultat, à la racine du projet : josa-livraison.zip et josa-installer.php (à déposer dans htdocs).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -39,9 +39,10 @@ if command -v zip >/dev/null 2>&1; then
 else
   python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2])" "$ROOT/josa-livraison" "$TMP"
 fi
-cp deploy/lws-panel/installer.sh josa-installer.sh
+cp deploy/lws-panel/installer.php josa-installer.php
+[ -f josa-config.php ] || cp deploy/lws-panel/josa-config.php josa-config.php
 
 echo
-echo "Prêt : josa-livraison.zip ($(du -h josa-livraison.zip | cut -f1)) et josa-installer.sh"
-echo "1. Envoyez les deux fichiers dans htdocs (FileZilla)."
-echo "2. Dans le terminal du serveur : bash ~/htdocs/josa-installer.sh ADRESSE_DU_SITE"
+echo "Prêt : josa-livraison.zip ($(du -h josa-livraison.zip | cut -f1)) et josa-installer.php"
+echo "1. Envoyez les deux fichiers dans htdocs (FileZilla). Première installation : aussi josa-config.php, rempli."
+echo "2. Dans le terminal du serveur : php ~/htdocs/josa-installer.php"

@@ -1,6 +1,6 @@
 <?php
 // Réponses pour l'installation, afin de ne rien avoir à saisir dans le terminal du serveur.
-// 1. Remplissez entre les apostrophes   2. Envoyez ce fichier dans htdocs   3. bash ~/htdocs/josa-installer.sh
+// 1. Remplissez entre les apostrophes   2. Envoyez ce fichier dans htdocs   3. php ~/htdocs/josa-installer.php
 // Ouvert depuis le web, il n'affiche rien ; l'installeur le retire de htdocs, puis l'efface à la fin.
 // Si un mot de passe contient une apostrophe ' ou une barre \, mettez une barre \ devant.
 return [
