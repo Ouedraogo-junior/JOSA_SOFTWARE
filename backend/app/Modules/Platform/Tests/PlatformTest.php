@@ -2,13 +2,22 @@
 
 namespace App\Modules\Platform\Tests;
 
+use App\Modules\Administrative\Models\StaffMember;
+use App\Modules\Catalog\Models\ContractingAuthority;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Core\Models\Structure;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\Role;
 use App\Modules\Core\Tests\Concerns\ActsInStructure;
+use App\Modules\Documents\Models\DocumentTemplate;
+use App\Modules\Expenses\Models\Expense;
+use App\Modules\Markets\Models\Market;
+use App\Modules\Orders\Models\Order;
+use App\Modules\Settings\Models\AdminPieceType;
 use App\Modules\Settings\Models\Bank;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** Espace Superadmin : structures, premier administrateur, comptes, accès du support. */
@@ -98,5 +107,31 @@ class PlatformTest extends TestCase
         $this->getJson('/api/markets', $headers)->assertForbidden();
         Carbon::setTestNow();
         $this->assertCount(2, $this->getJson('/api/admin/support')->json('data'));
+    }
+
+    public function test_installer_josa_sans_donnees_de_demonstration(): void
+    {
+        Storage::fake('public');
+        $this->josa->delete();
+        $this->artisan('app:josa')->expectsOutputToContain('Mot de passe provisoire')->assertSuccessful();
+
+        $josa = Structure::where('acronym', 'JOSA AMC')->sole();
+        Storage::disk('public')->assertExists([$josa->header_path, $josa->footer_path]);
+        $admin = User::where('username', 'abdine')->sole();
+        $this->assertTrue($admin->must_change_password);
+        $this->assertSame(Role::Admin, $admin->roleIn($josa));
+        $this->within($josa, function () {
+            $this->assertSame(['CNF', 'RCCM', 'ASF', 'AJE', 'ASC', 'ASMP'], AdminPieceType::orderBy('position')->limit(6)->pluck('code')->all());
+            $this->assertSame('Attestation de Non Engagement au Trésor', AdminPieceType::where('code', 'AJE')->value('name'));
+            $this->assertSame(5, ContractingAuthority::count());
+            $this->assertSame(9, DocumentTemplate::count());
+            foreach ([Market::class, Order::class, Expense::class, StaffMember::class, Product::class] as $model) {
+                $this->assertSame(0, $model::count(), $model);
+            }
+        });
+
+        // Relancée : ne crée rien de plus.
+        $this->artisan('app:josa')->assertSuccessful();
+        $this->assertSame(1, Structure::where('acronym', 'JOSA AMC')->count());
     }
 }

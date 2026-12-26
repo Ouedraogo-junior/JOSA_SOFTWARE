@@ -20,13 +20,13 @@ use App\Modules\Markets\Models\Market;
 use App\Modules\Markets\Models\MarketBond;
 use App\Modules\Markets\Support\MarketSteps;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Platform\Console\InstallJosa;
 use App\Modules\Settings\Models\AdminPieceType;
 use App\Modules\Settings\Models\Bank;
 use App\Modules\Settings\Models\ExpenseCategory;
 use App\Modules\Settings\Models\ProcedureType;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Données de démonstration de JOSA AMC, reprises de la maquette.
@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
     {
         $josa = Structure::where('rccm', 'BF-OUA-01-2025-M00666')->firstOrFail();
         app(CurrentStructure::class)->set($josa, Role::Admin);
-        $this->letterhead($josa);
+        InstallJosa::letterhead($josa);
 
         $products = [
             ['Chaise visiteur agent', 'Mobilier et matériel de bureau', 'Unité', null, 'Burkina Faso', 50000, 'Chaise sans accoudoir, tube rond 25 x 2 mm, assise et dossier rembourrés.'],
@@ -63,14 +63,7 @@ class DemoSeeder extends Seeder
             ]);
         }
 
-        $authorities = [
-            ['Centre Hospitalier Régional de Dori', 'CHR-DR', 'Dori'],
-            ['Centre Hospitalier Universitaire Yalgado Ouédraogo', 'CHU-YO', 'Ouagadougou'],
-            ['Centre Hospitalier Universitaire de Bogodogo', 'CHU-B', 'Ouagadougou'],
-            ['Centre Médical avec Antenne chirurgicale de Pissy', 'CMA Pissy', 'Ouagadougou'],
-            ['Direction Régionale de la Santé du Centre-Est', 'DRS-CE', 'Tenkodogo'],
-        ];
-        foreach ($authorities as [$name, $acronym, $city]) {
+        foreach (InstallJosa::AUTHORITIES as [$name, $acronym, $city]) {
             ContractingAuthority::firstOrCreate(['name' => $name], ['acronym' => $acronym, 'city' => $city]);
         }
 
@@ -430,14 +423,4 @@ class DemoSeeder extends Seeder
     }
 
     /** En-tête et pied de page JOSA, découpés dans le papier à en-tête fourni par le client. */
-    private function letterhead(Structure $josa): void
-    {
-        foreach (['header_path' => 'josa-entete.jpg', 'footer_path' => 'josa-pied.jpg'] as $column => $file) {
-            if (! $josa->{$column}) {
-                $path = "structures/{$josa->id}/branding/{$file}";
-                Storage::disk('public')->put($path, file_get_contents(__DIR__.'/assets/'.$file));
-                $josa->update([$column => $path]);
-            }
-        }
-    }
 }

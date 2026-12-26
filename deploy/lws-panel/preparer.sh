@@ -28,8 +28,8 @@ rm -rf "$TMP/backend/tests" "$TMP/backend/phpunit.xml"
 cp -R frontend/dist/. "$TMP/htdocs/"
 cp backend/public/robots.txt "$TMP/htdocs/"
 cp deploy/lws-panel/index.php "$TMP/htdocs/index.php"
-# Une seule adresse : www.domaine renvoie vers domaine (la session y est attachée).
-awk '{ print } /^ *RewriteEngine On/ && !done { print ""; print "    RewriteCond %{HTTP_HOST} ^www\\.(.+)$ [NC]"; print "    RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]"; done = 1 }' \
+# Une seule adresse (la session y est attachée) : toute autre y renvoie. __DOMAINE__ est remplacé à l'installation.
+awk '{ print } /^ *RewriteEngine On/ && !done { print ""; print "    RewriteCond %{HTTP_HOST} !^__DOMAINE__$ [NC]"; print "    RewriteRule ^(.*)$ https://__DOMAINE__/$1 [L,R=301]"; done = 1 }' \
   backend/public/.htaccess > "$TMP/htdocs/.htaccess"
 git log -1 --format='%h %s' > "$TMP/version.txt"
 
@@ -44,4 +44,4 @@ cp deploy/lws-panel/installer.sh josa-installer.sh
 echo
 echo "Prêt : josa-livraison.zip ($(du -h josa-livraison.zip | cut -f1)) et josa-installer.sh"
 echo "1. Envoyez les deux fichiers dans htdocs (FileZilla)."
-echo "2. Dans le terminal du serveur : bash ~/htdocs/josa-installer.sh"
+echo "2. Dans le terminal du serveur : bash ~/htdocs/josa-installer.sh ADRESSE_DU_SITE"

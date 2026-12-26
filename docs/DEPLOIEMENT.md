@@ -107,15 +107,17 @@ Le site passe quelques secondes en maintenance pendant les migrations.
 - **Page blanche ou ancienne interface** : l'interface installée (PWA) se met à jour au rechargement ; un bandeau
   « Nouvelle version disponible » le propose.
 
-## Hébergement LWS Panel (sans cPanel), domaine principal
+## Hébergement LWS Panel (sans cPanel)
 
 Le dossier web `htdocs` est imposé et les liens qui en sortent sont refusés. L'application est donc installée dans
 `~/backend-josa` (hors du web) et `htdocs` ne reçoit que le contenu public, avec un `index.php` adapté.
 
 1. Sur le poste, tout étant enregistré dans Git : `bash deploy/lws-panel/preparer.sh`
 2. Envoyer `josa-livraison.zip` et `josa-installer.sh` dans `htdocs`.
-3. Dans le terminal du serveur : `bash ~/htdocs/josa-installer.sh` (autre domaine : l'ajouter à la fin de la commande).
+3. Dans le terminal du serveur : `bash ~/htdocs/josa-installer.sh gestion.groupejosa.com`
+   (le sous-domaine doit déjà exister ; son dossier est cherché dans `htdocs`).
 
-La première fois, la commande demande les accès de la base et le mot de passe du Superadmin (`fasodev`).
+La première fois, la commande demande les accès de la base et le mot de passe du Superadmin (`fasodev`),
+puis propose de créer la structure JOSA AMC sans données de démonstration (`php artisan app:josa`).
 Pour une mise à jour, mêmes étapes : le `.env`, les fichiers des utilisateurs et les données sont conservés.
 Ne pas lancer `db:seed` chez un client : cette commande crée des données et des comptes de démonstration.

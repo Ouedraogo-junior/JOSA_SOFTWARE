@@ -6,11 +6,11 @@ use App\Modules\Core\Models\Structure;
 use App\Modules\Core\Models\SupportSession;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\Role;
+use App\Modules\Platform\Support\TemporaryPassword;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -55,7 +55,7 @@ class PlatformController extends Controller
             'admin.password' => ['nullable', 'string', Password::min(6)],
         ], [], $this->attributes());
 
-        $password = $data['admin']['password'] ?? $this->temporaryPassword();
+        $password = $data['admin']['password'] ?? TemporaryPassword::make();
         [$structure, $admin] = DB::transaction(function () use ($data, $password) {
             // Les listes de départ (banques, catégories, pièces, taux…) sont posées à la création (StructureDefaults).
             $structure = Structure::create(collect($data)->except('admin')->all() + ['active' => true]);
@@ -105,7 +105,7 @@ class PlatformController extends Controller
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', $this->uniqueUsername()],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')],
         ], [], ['name' => 'nom', 'username' => 'pseudo', 'email' => 'e-mail']);
-        $password = $this->temporaryPassword();
+        $password = TemporaryPassword::make();
         $admin = User::create($data + ['password' => $password, 'must_change_password' => true, 'active' => true]);
         $structure->users()->attach($admin->id, ['role' => Role::Admin->value]);
 
@@ -133,7 +133,7 @@ class PlatformController extends Controller
     {
         $user = User::findOrFail($id);
         abort_if($user->id === auth()->id(), 422, 'Changez votre propre mot de passe depuis « Mon compte ».');
-        $password = $this->temporaryPassword();
+        $password = TemporaryPassword::make();
         $user->update(['password' => $password, 'must_change_password' => true]);
         DB::table('sessions')->where('user_id', $user->id)->delete();
 
@@ -219,10 +219,4 @@ class PlatformController extends Controller
     }
 
     /** Mot de passe provisoire lisible : « Kofa-4827-tuli ». */
-    private function temporaryPassword(): string
-    {
-        $syll = fn () => collect(range(1, 2))->map(fn () => Str::of('bcdfgklmnprstvz')->substr(random_int(0, 14), 1).Str::of('aeiou')->substr(random_int(0, 4), 1))->implode('');
-
-        return ucfirst($syll()).'-'.random_int(1000, 9999).'-'.$syll();
-    }
 }

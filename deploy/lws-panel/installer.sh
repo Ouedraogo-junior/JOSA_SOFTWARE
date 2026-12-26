@@ -1,23 +1,61 @@
 #!/usr/bin/env bash
 # Sur le serveur LWS Panel : première installation ET mises à jour.
-#   bash ~/htdocs/josa-installer.sh
+#   bash ~/htdocs/josa-installer.sh gestion.groupejosa.com
+# Pour une mise à jour, l'adresse est facultative (elle est relue dans le .env).
 # Ne touche jamais au .env existant, ni aux fichiers des utilisateurs (storage), ni aux données.
 set -euo pipefail
-DOMAIN="${1:-groupejosa.com}"
-WEB="${JOSA_WEB:-$HOME/htdocs}"
+ROOT="$HOME/htdocs"
 APP="$HOME/backend-josa"
+DOMAIN="${1:-}"
+if [ -z "$DOMAIN" ] && [ -f "$APP/.env" ]; then DOMAIN="$(sed -n 's/^APP_URL=//p' "$APP/.env")"; fi
+if [ -z "$DOMAIN" ]; then read -r -p "Adresse du site (ex. gestion.groupejosa.com) : " DOMAIN; fi
+DOMAIN="${DOMAIN#http://}"; DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%%/*}"
+
+# Dossier web : celui du sous-domaine s'il existe, htdocs pour le domaine principal (ou 2e argument).
+WEB="${2:-}"
+if [ -z "$WEB" ]; then
+  if [ -d "$ROOT/$DOMAIN" ]; then WEB="$ROOT/$DOMAIN"
+  elif [ -d "$ROOT/${DOMAIN%%.*}" ]; then WEB="$ROOT/${DOMAIN%%.*}"
+  elif [ "$(echo "$DOMAIN" | tr -cd . | wc -c)" -eq 1 ]; then WEB="$ROOT"
+  else
+    echo "Dossier du sous-domaine introuvable dans htdocs. Dossiers présents :"; ls -1 "$ROOT"
+    echo "Créez le sous-domaine dans LWS Panel, ou indiquez son dossier : bash ~/htdocs/josa-installer.sh $DOMAIN ~/htdocs/LE_DOSSIER"
+    exit 1
+  fi
+fi
 NEW="$HOME/josa-livraison"
 STEP="préparation"
 trap 'echo; echo "ERREUR pendant : $STEP. Copiez ce qui précède (sans mot de passe) et envoyez-le."' ERR
 
-for z in "$WEB/josa-livraison.zip" "$HOME/josa-livraison.zip"; do [ -f "$z" ] && ZIP="$z" && break; done
+for z in "$ROOT/josa-livraison.zip" "$WEB/josa-livraison.zip" "$HOME/josa-livraison.zip"; do [ -f "$z" ] && ZIP="$z" && break; done
 if [ -z "${ZIP:-}" ]; then echo "josa-livraison.zip introuvable : envoyez-le dans htdocs."; trap - ERR; exit 1; fi
 # L'archive ne reste pas dans le dossier web.
 [ "$ZIP" = "$HOME/josa-livraison.zip" ] || mv -f "$ZIP" "$HOME/josa-livraison.zip"
 rm -rf "$NEW" && mkdir "$NEW" && unzip -q "$HOME/josa-livraison.zip" -d "$NEW"
 echo "Version : $(cat "$NEW/version.txt")"
 
+SITE="https://$DOMAIN"
+fetch() { # adresse, puis « code » ou « texte »
+  php -r '$c = curl_init($argv[1]); curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => 1, CURLOPT_SSL_VERIFYPEER => 0, CURLOPT_SSL_VERIFYHOST => 0, CURLOPT_TIMEOUT => 20]); $r = curl_exec($c); echo $argv[2] === "code" ? curl_getinfo($c, CURLINFO_HTTP_CODE) : substr((string) $r, 0, 40);' "$1" "$2"
+}
+check() { fetch "$1" code; }
+
 FIRST=non
+if [ ! -f "$APP/.env" ]; then
+  # Le sous-domaine ouvre-t-il bien ce dossier ? À savoir avant d'installer.
+  PROBE="josa-$RANDOM$RANDOM.txt"
+  echo "josa-ok" > "$WEB/$PROBE"
+  SEEN="$(fetch "$SITE/$PROBE" texte)"
+  rm -f "$WEB/$PROBE"
+  if [ "$SEEN" != "josa-ok" ]; then
+    echo "$SITE n'ouvre pas (encore) le dossier $WEB."
+    echo "Sous-domaine créé il y a peu ? Attendez quelques minutes. Vérifiez aussi le certificat SSL du sous-domaine."
+    read -r -p "Continuer quand même ? (o/N) " GO
+    if [ "$GO" != "o" ]; then echo "Rien n'a été installé."; exit 1; fi
+  else
+    echo "Adresse : $SITE ouvre bien $WEB"
+  fi
+fi
 if [ ! -f "$APP/.env" ]; then
   FIRST=oui
   STEP="connexion à la base de données"
@@ -85,10 +123,11 @@ php artisan migrate --force
 STEP="copie de l'interface"
 echo "== Interface"
 rm -rf "$WEB/assets"; rm -f "$WEB"/workbox-*.js
+sed -i "s/__DOMAINE__/$DOMAIN/g" "$NEW/htdocs/.htaccess"
 cp -R "$NEW/htdocs/." "$WEB/"
 # Fichiers des essais précédents.
-rm -f "$WEB/josa-test.php" "$WEB/test-josa-7391.php" "$HOME/josa-resultat.txt"
-if [ -L "$WEB/test-lien" ]; then rm -f "$WEB/test-lien"; fi
+rm -f "$ROOT/josa-test.php" "$ROOT/test-josa-7391.php" "$HOME/josa-resultat.txt"
+if [ -L "$ROOT/test-lien" ]; then rm -f "$ROOT/test-lien"; fi
 
 STEP="caches"
 echo; echo "== Caches"
@@ -96,18 +135,20 @@ php artisan optimize:clear >/dev/null
 php artisan config:cache; php artisan route:cache; php artisan view:cache
 php artisan up
 
-# Compte Superadmin : demandé tant qu'aucun n'existe.
-if [ "$(php -r 'require "vendor/autoload.php"; $a = require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Modules\Core\Models\User::where("is_platform_admin", true)->exists() ? "oui" : "non";')" = non ]; then
+# Compte Superadmin et structure : demandés tant qu'il n'y en a pas.
+count() { php -r 'require "vendor/autoload.php"; $a = require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo $argv[1] === "admin" ? App\Modules\Core\Models\User::where("is_platform_admin", true)->count() : App\Modules\Core\Models\Structure::count();' "$1"; }
+if [ "$(count admin)" = 0 ]; then
   STEP="création du compte Superadmin"
   echo; echo "== Compte Superadmin (choisissez un mot de passe solide)"
   php artisan app:superadmin fasodev --name="FasoDev"
 fi
+if [ "$(count structure)" = 0 ]; then
+  STEP="création de la structure"
+  echo; read -r -p "Créer la structure JOSA AMC avec son en-tête et ses modèles, sans marchés ? (O/n) " GO
+  if [ "$GO" != "n" ]; then php artisan app:josa; fi
+fi
 
 STEP="vérification du site"
-check() {
-  php -r '$c = curl_init($argv[1]); curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => 1, CURLOPT_SSL_VERIFYPEER => 0, CURLOPT_SSL_VERIFYHOST => 0, CURLOPT_TIMEOUT => 20]); curl_exec($c); echo curl_getinfo($c, CURLINFO_HTTP_CODE);' "$1"
-}
-SITE="${JOSA_URL:-https://$DOMAIN}"
 if [ "$(check "$SITE/robots.txt")" = 500 ]; then
   # Certains hébergements refusent la directive Options dans .htaccess.
   sed -i '/^ *Options /d' "$WEB/.htaccess"
@@ -119,5 +160,5 @@ echo "API          /api/me  : $(check "$SITE/api/me") (attendu 401 : non connect
 
 rm -rf "$NEW" "$HOME/josa-livraison.zip"
 trap - ERR
-rm -f "$WEB/josa-installer.sh"
+rm -f "$ROOT/josa-installer.sh" "$WEB/josa-installer.sh"
 echo; echo "Terminé : $SITE"

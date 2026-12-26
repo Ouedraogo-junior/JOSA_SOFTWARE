@@ -5,6 +5,7 @@ namespace App\Modules\Core\Database\Seeders;
 use App\Modules\Core\Models\Structure;
 use App\Modules\Core\Models\User;
 use App\Modules\Core\Support\Role;
+use App\Modules\Platform\Console\InstallJosa;
 use Illuminate\Database\Seeder;
 
 /**
@@ -15,21 +16,7 @@ class CoreSeeder extends Seeder
 {
     public function run(): void
     {
-        $josa = Structure::updateOrCreate(['rccm' => 'BF-OUA-01-2025-M00666'], [
-            'name' => 'JOSA Assistance Médico-Chirurgicale SARL',
-            'acronym' => 'JOSA AMC',
-            'legal_form' => 'SARL',
-            'ifu' => '00201330S',
-            'bank_account' => 'BPBF : BF253 01009 005000993401 63',
-            'address' => '09 BP 690 Ouaga 09',
-            'city' => 'Ouagadougou',
-            'phone' => '+226 70 18 91 91 / +226 64 25 49 49',
-            'email' => 'josaamc@outlook.com',
-            'signatory_name' => 'Abdine M-H DIESSONGO',
-            'signatory_title' => 'Directeur Général',
-            'brand_color' => '#0B2D63',
-            'accent_color' => '#F07F0A',
-        ]);
+        $josa = Structure::updateOrCreate(['rccm' => InstallJosa::IDENTITY['rccm']], InstallJosa::IDENTITY);
 
         // Deuxième structure fictive : sert à vérifier que les données restent séparées.
         $demo = Structure::updateOrCreate(['rccm' => 'BF-OUA-DEMO-0001'], [
